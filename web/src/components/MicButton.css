@@ -1,0 +1,57 @@
+.mic {
+  display: grid;
+  justify-items: center;
+  gap: 1rem;
+  text-align: center;
+}
+
+.mic-button {
+  display: grid;
+  place-items: center;
+  width: 7rem;
+  height: 7rem;
+  border: 0;
+  border-radius: 50%;
+  background: #f7b500;
+  color: #1a1a1a;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.mic-button:focus-visible {
+  outline: 4px solid #1a1a1a;
+  outline-offset: 4px;
+}
+
+.mic-button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.mic-button[data-status='recording'] {
+  background: #c62828;
+  color: #fff;
+  animation: mic-pulse 1.5s ease-out infinite;
+}
+
+.mic-text {
+  margin: 0;
+  min-height: 3em;
+  font-size: 1.25rem;
+  line-height: 1.5;
+}
+
+@keyframes mic-pulse {
+  from {
+    box-shadow: 0 0 0 0 rgb(198 40 40 / 50%);
+  }
+  to {
+    box-shadow: 0 0 0 1.5rem rgb(198 40 40 / 0%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mic-button[data-status='recording'] {
+    animation: none;
+  }
+}

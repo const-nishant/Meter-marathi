@@ -28,7 +28,9 @@ export async function sendTurn(turn: TurnRequest): Promise<TurnResponse> {
   })
   const data = (await res.json().catch(() => null)) as TurnResponse | ApiError | null
   if (!data) throw new TurnError('unknown')
-  if ('error' in data) throw new TurnError(data.error.code)
+  if (!res.ok || 'error' in data) {
+    throw new TurnError('error' in data ? data.error.code : 'unknown')
+  }
 
   return data
 }

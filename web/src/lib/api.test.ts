@@ -48,6 +48,7 @@ describe('sendTurn', () => {
       'stt_timeout',
     ],
     ['an error page', () => new Response('<html>', { status: 500 }), 'unknown'],
+    ['an error without a code', () => Response.json({ message: 'x' }, { status: 500 }), 'unknown'],
     [
       'no connection',
       () => {

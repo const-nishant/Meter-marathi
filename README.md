@@ -44,6 +44,7 @@ Run these from the project root.
 | --- | --- |
 | `web/` | Astro site |
 | `worker/` | API |
+| `lessons/` | Lesson text, one JSON file per lesson |
 | `shared/` | Types used by both |
 | `tests/` | Tests |
 

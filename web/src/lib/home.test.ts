@@ -12,3 +12,10 @@ it('shows an example exchange and links to the drill', () => {
   expect(page).toContain('lang="mr"')
   expect(page).toContain('href="/drill/"')
 })
+
+it('says who receives the recording and what is not saved', () => {
+  const privacy = page.match(/<p class="privacy">([\s\S]*?)<\/p>/)?.[1]
+
+  expect(privacy).toContain('Sarvam AI')
+  expect(privacy).toContain('सेव नहीं करते')
+})

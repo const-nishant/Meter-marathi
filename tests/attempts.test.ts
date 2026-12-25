@@ -1,0 +1,67 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import app from '../worker/index'
+
+const deviceId = '3f2b8c1a-9d4e-4f6a-8b21-5c7d9e0a1b2c'
+const valid = { lessonId: 'destination', turnId: 't1', attempt: '1', deviceId }
+
+function fakeDb(run: () => Promise<unknown> = async () => ({})) {
+  const bind = vi.fn((..._values: unknown[]) => ({ run }))
+  const prepare = vi.fn((_sql: string) => ({ bind }))
+  return { prepare, bind }
+}
+
+function post(db: ReturnType<typeof fakeDb>, fields: Record<string, string>) {
+  const body = new FormData()
+  body.append('audio', new File(['a'], 'reply.webm'))
+  for (const [name, value] of Object.entries(fields)) body.append(name, value)
+  return app.request('/api/turn', { method: 'POST', body }, { SARVAM_API_KEY: 'test-key', DB: db })
+}
+
+beforeEach(() => {
+  vi.stubGlobal('fetch', async () => Response.json({ transcript: 'हो' }))
+})
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
+})
+
+describe('attempt logging', () => {
+  it('stores the device, lesson, turn, attempt and verdict', async () => {
+    const db = fakeDb()
+
+    const res = await post(db, valid)
+
+    expect(res.status).toBe(200)
+    expect(db.prepare.mock.calls[0][0]).toContain('INSERT INTO attempts')
+    expect(db.bind).toHaveBeenCalledExactlyOnceWith(deviceId, 'destination', 't1', 1, 'retry')
+  })
+
+  it.each([
+    ['there is no device id', { deviceId: '' }],
+    ['the device id is not a random UUID', { deviceId: 'Ramesh Patil' }],
+    ['the lesson id is free text', { lessonId: 'Ramesh Patil' }],
+    ['the turn id is free text', { turnId: 'call me on 98' }],
+    ['the attempt is not a small number', { attempt: 'first' }],
+  ])('stores nothing when %s', async (_case, change) => {
+    const db = fakeDb()
+
+    const res = await post(db, { ...valid, ...change })
+
+    expect(res.status).toBe(200)
+    expect(db.prepare).not.toHaveBeenCalled()
+  })
+
+  it('still answers the turn when the database fails', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const db = fakeDb(async () => {
+      throw new Error('D1 is down')
+    })
+
+    const res = await post(db, valid)
+
+    expect(res.status).toBe(200)
+    expect(await res.json()).toMatchObject({ transcript: 'हो' })
+    expect(log).toHaveBeenCalledExactlyOnceWith('attempt log failed')
+  })
+})

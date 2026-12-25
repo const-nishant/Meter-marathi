@@ -1,10 +1,11 @@
 import { Hono } from 'hono'
 import type { ApiError, TurnResponse } from '../shared/types'
+import { logAttempt } from './attempts'
 import { SarvamError, transcribe } from './sarvam'
 
 const MAX_AUDIO_BYTES = 1024 * 1024
 
-const app = new Hono<{ Bindings: { SARVAM_API_KEY: string } }>()
+const app = new Hono<{ Bindings: { SARVAM_API_KEY: string; DB: D1Database } }>()
 
 app.get('/api/health', (c) => c.json({ ok: true }))
 
@@ -45,9 +46,18 @@ app.post('/api/turn', async (c) => {
         )
   }
 
+  const verdict: TurnResponse['verdict'] = 'retry'
+  await logAttempt(c.env.DB, {
+    deviceId: form.deviceId,
+    lessonId: form.lessonId,
+    turnId: form.turnId,
+    attempt: form.attempt,
+    verdict,
+  })
+
   return c.json<TurnResponse>({
     transcript,
-    verdict: 'retry',
+    verdict,
     feedbackHi: '',
     sayThis: '',
     feedbackAudio: null,

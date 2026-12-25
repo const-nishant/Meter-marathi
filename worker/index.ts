@@ -1,9 +1,58 @@
 import { Hono } from 'hono'
-import type { ApiError } from '../shared/types'
+import type { ApiError, TurnResponse } from '../shared/types'
+import { SarvamError, transcribe } from './sarvam'
 
-const app = new Hono()
+const MAX_AUDIO_BYTES = 1024 * 1024
+
+const app = new Hono<{ Bindings: { SARVAM_API_KEY: string } }>()
 
 app.get('/api/health', (c) => c.json({ ok: true }))
+
+app.post('/api/turn', async (c) => {
+  const form = await c.req.parseBody().catch(() => null)
+  const audio = form?.audio
+  if (
+    !(audio instanceof File) ||
+    !form?.lessonId ||
+    !form.turnId ||
+    !form.attempt
+  ) {
+    return c.json<ApiError>(
+      { error: { code: 'bad_request', message: 'Missing or invalid field' } },
+      400,
+    )
+  }
+  if (audio.size > MAX_AUDIO_BYTES) {
+    return c.json<ApiError>(
+      { error: { code: 'too_large', message: 'Audio must be 1 MB or less' } },
+      413,
+    )
+  }
+
+  let transcript: string
+  try {
+    transcript = await transcribe(audio, c.env.SARVAM_API_KEY)
+  } catch (error) {
+    if (!(error instanceof SarvamError)) throw error
+    return error.reason === 'timeout'
+      ? c.json<ApiError>(
+          { error: { code: 'stt_timeout', message: 'Transcription timed out' } },
+          504,
+        )
+      : c.json<ApiError>(
+          { error: { code: 'stt_failed', message: 'Could not transcribe the audio' } },
+          502,
+        )
+  }
+
+  return c.json<TurnResponse>({
+    transcript,
+    verdict: 'retry',
+    feedbackHi: '',
+    sayThis: '',
+    feedbackAudio: null,
+  })
+})
 
 app.notFound((c) =>
   c.json<ApiError>({ error: { code: 'not_found', message: 'Not found' } }, 404),

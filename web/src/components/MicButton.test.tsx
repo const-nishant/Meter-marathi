@@ -6,7 +6,7 @@ describe('MicButton', () => {
   it('starts idle with a Hindi prompt', () => {
     const html = renderToStaticMarkup(<MicButton onRecorded={() => {}} />)
 
-    expect(html).toContain('बोलने के लिए दबाएँ')
+    expect(html).toContain('दबाकर रखें और बोलें')
     expect(html).toContain('lang="hi"')
     expect(html).not.toContain('disabled')
   })

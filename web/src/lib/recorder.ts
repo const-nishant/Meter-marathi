@@ -2,7 +2,7 @@ export const MAX_RECORDING_MS = 25_000
 const BITS_PER_SECOND = 64_000
 const MIME_TYPES = ['audio/webm;codecs=opus', 'audio/mp4']
 
-export type RecorderReason = 'unsupported' | 'denied' | 'no_mic' | 'empty' | 'failed'
+export type RecorderReason = 'unsupported' | 'denied' | 'no_mic' | 'too_short' | 'empty' | 'failed'
 
 export class RecorderError extends Error {
   readonly reason: RecorderReason

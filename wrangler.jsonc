@@ -1,0 +1,18 @@
+{
+  "name": "meter-marathi",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./web/dist",
+    "run_worker_first": [
+      "/api/*"
+    ]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "meter-marathi",
+      "database_id": "b806b4ea-ea64-4692-9fd1-017f774a5a0a"
+    }
+  ]
+}

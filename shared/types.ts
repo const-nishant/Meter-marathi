@@ -1,0 +1,25 @@
+export interface TurnResponse {
+  transcript: string
+  verdict: 'pass' | 'retry'
+  feedbackHi: string
+  sayThis: string
+  feedbackAudio: string | null
+}
+
+export interface ApiError {
+  error: { code: string; message: string }
+}
+
+export interface Turn {
+  id: string
+  line: string
+  audio: string
+  examples: string[]
+  hintHi: string
+}
+
+export interface Lesson {
+  id: string
+  title: string
+  turns: Turn[]
+}

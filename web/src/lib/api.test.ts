@@ -1,0 +1,64 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { sendTurn } from './api'
+
+const reply = {
+  transcript: 'हो, बसा',
+  verdict: 'pass',
+  feedbackHi: 'सही जवाब',
+  sayThis: '',
+  feedbackAudio: null,
+}
+const turn = { lessonId: 'destination', turnId: 't1', attempt: 2 }
+
+function mockTurnApi(respond: () => Response) {
+  const fetchMock = vi.fn(async (_url: string, _init: RequestInit) => respond())
+  vi.stubGlobal('fetch', fetchMock)
+  return fetchMock
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
+
+describe('sendTurn', () => {
+  it.each([
+    ['Android Chrome', 'audio/webm', 'reply.webm'],
+    ['iPhone Safari', 'audio/mp4', 'reply.mp4'],
+  ])('sends a recording from %s', async (_name, type, fileName) => {
+    const fetchMock = mockTurnApi(() => Response.json(reply))
+
+    expect(await sendTurn({ ...turn, audio: new Blob(['sound'], { type }) })).toEqual(reply)
+
+    const [url, init] = fetchMock.mock.calls[0]
+    const form = init.body as FormData
+    const file = form.get('audio') as File
+    expect(url).toBe('/api/turn')
+    expect(init.method).toBe('POST')
+    expect(file.name).toBe(fileName)
+    expect(file.type).toBe(type)
+    expect(form.get('lessonId')).toBe('destination')
+    expect(form.get('turnId')).toBe('t1')
+    expect(form.get('attempt')).toBe('2')
+  })
+
+  it.each([
+    [
+      'the API error code',
+      () => Response.json({ error: { code: 'stt_timeout', message: 'x' } }, { status: 504 }),
+      'stt_timeout',
+    ],
+    ['an error page', () => new Response('<html>', { status: 500 }), 'unknown'],
+    ['an error without a code', () => Response.json({ message: 'x' }, { status: 500 }), 'unknown'],
+    [
+      'no connection',
+      () => {
+        throw new TypeError('Failed to fetch')
+      },
+      'network',
+    ],
+  ])('reports %s', async (_name, respond, code) => {
+    mockTurnApi(respond)
+
+    await expect(sendTurn({ ...turn, audio: new Blob(['x']) })).rejects.toMatchObject({ code })
+  })
+})

@@ -2,41 +2,78 @@
 
 A 3-minute spoken Marathi drill for auto drivers, with corrections in Hindi.
 
-The driver hears a passenger's line, replies aloud in Marathi, and gets a short
-correction in Hindi before trying again or moving on.
+**[Try the demo](https://meter-marathi.const-nishant.workers.dev)** on a phone
+or computer with a microphone. No sign-up.
 
-**Status:** early development. The project scaffold is in place; the drill
-itself is still being built.
+| Home | Drill |
+| --- | --- |
+| <img src="docs/demo/home.png" alt="Home page explaining the drill in Hindi, with a start button" width="260"> | <img src="docs/demo/drill.png" alt="Drill screen with a passenger's line in Marathi and a hold-to-speak mic button" width="260"> |
 
-## Stack
+## The problem
 
-- **Web:** Astro static site with React
-- **API:** Hono on Cloudflare Workers, with D1
-- **Speech and language:** Sarvam models
-- **Language and tests:** TypeScript, Vitest
+Many auto drivers in Maharashtra speak Hindi and need everyday Marathi with
+passengers. Meter Marathi lets them practise by speaking, not reading lessons.
 
-## Setup
+## Try it in one minute
 
-You need Node.js 22.23.4 or later.
+1. Open the demo and tap **अभ्यास शुरू करें** (start practice).
+2. Allow the microphone.
+3. The passenger asks: **दादा, रिक्षा रिकामी आहे का?** (Is the rickshaw free?)
+4. Hold the mic button and answer: **हो, रिकामी आहे. बसा.** (Yes, it is. Sit.)
+5. Release. You see what was heard, whether it works, and a tip in Hindi.
 
-```sh
-npm ci
-cp .dev.vars.example .dev.vars
+If a reply does not work, you get one retry and a phrase to say. The drill has
+five lines.
+
+## How it works
+
+```
+Phone (Astro + React)
+  │  records the reply, up to 25 s
+  ▼
+Cloudflare Worker (Hono)  POST /api/turn
+  ├─ Saaras (saaras:v4)     speech to Marathi text
+  ├─ Sarvam 105B            would the passenger understand it? tip in Hindi
+  └─ D1                     logs the attempt, if the app sends a device id
+  ▼
+Transcript, verdict, Hindi tip and a phrase to say
 ```
 
-Add your Sarvam API key to `.dev.vars`. Git ignores this file; never commit it.
-The tests and the build do not need a key.
+| Sarvam product | What it does here | Code |
+| --- | --- | --- |
+| Saaras `saaras:v4` | Turns the driver's Marathi into text | `worker/sarvam.ts` |
+| Sarvam 105B `sarvam-105b` | Judges meaning, not accent or grammar | `worker/judge.ts` |
 
-## Commands
+## Status
 
-Run these from the project root.
+Working: the home page and the five-line destination drill, judged live.
+
+Not done yet: audio for the passenger's lines, spoken Hindi corrections, more
+lessons, and a summary screen.
+
+## Run it locally
+
+You need Node.js 22.23.4 or later and a
+[Sarvam API key](https://dashboard.sarvam.ai).
+
+```sh
+git clone https://github.com/const-nishant/meter-marathi.git
+cd meter-marathi
+npm ci
+cp .dev.vars.example .dev.vars   # then add your key to .dev.vars
+npx wrangler d1 migrations apply meter-marathi --local
+npm run build
+npx wrangler dev
+```
+
+Open http://localhost:8787. Git ignores `.dev.vars`; never commit it.
 
 | Command | What it does |
 | --- | --- |
-| `npm test` | Runs the tests and type-checks the Worker |
+| `npm test` | Runs the tests and type-checks the Worker; needs no key |
 | `npm run build` | Builds the site into `web/dist` |
 | `npm run dev -w web` | Starts the site only, with live reload |
-| `npx wrangler dev` | Serves the built site and the API; run the build first |
+| `npx wrangler dev` | Serves the built site and the API |
 
 ## Folders
 
@@ -46,11 +83,14 @@ Run these from the project root.
 | `worker/` | API |
 | `lessons/` | Lesson text, one JSON file per lesson |
 | `shared/` | Types used by both |
+| `migrations/` | D1 tables |
 | `tests/` | Tests |
 
 ## Privacy
 
-The app must not store audio, transcripts or names.
+The recording is sent to Sarvam AI to be understood. This app does not store
+audio, transcripts or names. An attempt log holds only a random device id, the
+lesson and line, the attempt number, the verdict and the time.
 
 ## License
 

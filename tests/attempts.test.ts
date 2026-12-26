@@ -40,8 +40,6 @@ describe('attempt logging', () => {
   it.each([
     ['there is no device id', { deviceId: '' }],
     ['the device id is not a random UUID', { deviceId: 'Ramesh Patil' }],
-    ['the lesson id is free text', { lessonId: 'Ramesh Patil' }],
-    ['the turn id is free text', { turnId: 'call me on 98' }],
     ['the attempt is not a small number', { attempt: 'first' }],
   ])('stores nothing when %s', async (_case, change) => {
     const db = fakeDb()
@@ -49,6 +47,18 @@ describe('attempt logging', () => {
     const res = await post(db, { ...valid, ...change })
 
     expect(res.status).toBe(200)
+    expect(db.prepare).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['lesson', { lessonId: 'Ramesh Patil' }],
+    ['turn', { turnId: 'call me on 98' }],
+  ])('stores nothing when the %s id is free text', async (_name, change) => {
+    const db = fakeDb()
+
+    const res = await post(db, { ...valid, ...change })
+
+    expect(res.status).toBe(400)
     expect(db.prepare).not.toHaveBeenCalled()
   })
 

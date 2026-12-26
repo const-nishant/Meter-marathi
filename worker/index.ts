@@ -1,6 +1,8 @@
 import { Hono } from 'hono'
 import type { ApiError, TurnResponse } from '../shared/types'
 import { logAttempt } from './attempts'
+import { judge } from './judge'
+import { findTurn } from './lessons'
 import { SarvamError, transcribe } from './sarvam'
 
 const MAX_AUDIO_BYTES = 1024 * 1024
@@ -30,6 +32,14 @@ app.post('/api/turn', async (c) => {
     )
   }
 
+  const turn = findTurn(form.lessonId, form.turnId)
+  if (!turn) {
+    return c.json<ApiError>(
+      { error: { code: 'unknown_turn', message: 'Unknown lesson or turn' } },
+      400,
+    )
+  }
+
   let transcript: string
   try {
     transcript = await transcribe(audio, c.env.SARVAM_API_KEY)
@@ -46,7 +56,7 @@ app.post('/api/turn', async (c) => {
         )
   }
 
-  const verdict: TurnResponse['verdict'] = 'retry'
+  const { verdict, feedbackHi, sayThis } = await judge(turn, transcript, c.env.SARVAM_API_KEY)
   await logAttempt(c.env.DB, {
     deviceId: form.deviceId,
     lessonId: form.lessonId,
@@ -58,8 +68,8 @@ app.post('/api/turn', async (c) => {
   return c.json<TurnResponse>({
     transcript,
     verdict,
-    feedbackHi: '',
-    sayThis: '',
+    feedbackHi,
+    sayThis,
     feedbackAudio: null,
   })
 })

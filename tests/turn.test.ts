@@ -33,19 +33,13 @@ afterEach(() => {
 })
 
 describe('POST /api/turn', () => {
-  it('returns the transcript with stub values', async () => {
+  it('sends the recording to Sarvam and returns the transcript', async () => {
     const fetchMock = stubSarvam(() => Response.json({ transcript: 'कुठे जायचं' }))
 
     const res = await post(form())
 
     expect(res.status).toBe(200)
-    expect(await res.json()).toEqual({
-      transcript: 'कुठे जायचं',
-      verdict: 'retry',
-      feedbackHi: '',
-      sayThis: '',
-      feedbackAudio: null,
-    })
+    expect(await res.json()).toMatchObject({ transcript: 'कुठे जायचं', feedbackAudio: null })
     const [url, init] = fetchMock.mock.calls[0]
     const sent = init.body as FormData
     expect(url).toBe('https://api.sarvam.ai/speech-to-text')

@@ -4,6 +4,7 @@ import { logAttempt } from './attempts'
 import { judge } from './judge'
 import { findTurn } from './lessons'
 import { SarvamError, transcribe } from './sarvam'
+import { speakHindi } from './tts'
 
 const MAX_AUDIO_BYTES = 1024 * 1024
 
@@ -65,12 +66,14 @@ app.post('/api/turn', async (c) => {
     verdict,
   })
 
+  const feedbackAudio = await speakHindi(feedbackHi, c.env.SARVAM_API_KEY)
+
   return c.json<TurnResponse>({
     transcript,
     verdict,
     feedbackHi,
     sayThis,
-    feedbackAudio: null,
+    feedbackAudio,
   })
 })
 

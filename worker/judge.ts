@@ -3,7 +3,7 @@ import type { Turn, TurnResponse } from '../shared/types'
 const CHAT_URL = 'https://api.sarvam.ai/v2/chat/completions'
 const TIMEOUT_MS = 8_000
 const NOT_HEARD_HI = 'आवाज़ साफ़ नहीं आई। फिर से बोलिए।'
-const NOT_JUDGED_HI = 'अभी जाँच नहीं हो पाई। ऐसे कहकर देखिए।'
+export const NOT_JUDGED_HI = 'अभी जाँच नहीं हो पाई। ऐसे कहकर देखिए।'
 
 // The model sometimes writes the correction in Marathi, which the driver cannot yet read well.
 const MARATHI = /आहे|तुम(चे|चा|ची|्ही)|प्रश्नाच|उत्तर द्या|आपल|आपण|आपनी/

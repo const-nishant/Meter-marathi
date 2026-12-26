@@ -14,6 +14,11 @@ describe('Drill', () => {
     expect(html).not.toContain('disabled')
   })
 
+  it('does not blame the internet when a reply takes too long', () => {
+    expect(turnErrorText('timeout')).toBe(turnErrorText('stt_timeout'))
+    expect(turnErrorText('timeout')).not.toBe(turnErrorText('network'))
+  })
+
   it('has a Hindi message for every error, known or not', () => {
     const codes = ['network', 'stt_timeout', 'stt_failed', 'too_large', 'something_new']
 

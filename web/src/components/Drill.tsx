@@ -1,19 +1,27 @@
 import { useEffect, useReducer, useRef, useState } from 'react'
 import type { Lesson } from '../../../shared/types'
 import { TurnError, sendTurn } from '../lib/api'
-import { START, drillReducer } from '../lib/drill'
+import { START, drillReducer, type DrillState } from '../lib/drill'
 import { MicButton } from './MicButton'
 import './Drill.css'
 
+const TOO_SLOW = 'जवाब जाँचने में बहुत समय लगा। फिर से बोलें।'
 const errorTexts: Record<string, string> = {
   network: 'इंटरनेट नहीं चल रहा। फिर से कोशिश करें।',
-  stt_timeout: 'जवाब जाँचने में बहुत समय लगा। फिर से बोलें।',
+  timeout: TOO_SLOW,
+  stt_timeout: TOO_SLOW,
   stt_failed: 'आवाज़ समझ नहीं आई। फिर से बोलें।',
   too_large: 'जवाब बहुत लंबा था। छोटा जवाब बोलें।',
 }
 
 export function turnErrorText(code: string) {
   return errorTexts[code] ?? 'कुछ गड़बड़ हुई। फिर से कोशिश करें।'
+}
+
+const resultTitles: Partial<Record<DrillState['step'], string>> = {
+  passed: '✓ सही जवाब!',
+  retry: 'एक बार फिर बोलें',
+  missed: 'कोई बात नहीं, आगे बढ़ते हैं',
 }
 
 function usePassengerAudio(src: string) {
@@ -42,6 +50,7 @@ export function Drill({ lesson }: { lesson: Lesson }) {
   const [state, dispatch] = useReducer(drillReducer, START)
   const { step, attempt, reply, error } = state
   const turn = lesson.turns[state.turn]
+  const answered = step === 'passed' || step === 'missed'
   const passenger = usePassengerAudio(turn.audio)
 
   async function send(audio: Blob) {
@@ -89,7 +98,7 @@ export function Drill({ lesson }: { lesson: Lesson }) {
         {error && <p className="drill-error">{turnErrorText(error)}</p>}
         {reply && (
           <div className={`drill-reply drill-${step}`}>
-            <h2>{step === 'passed' ? '✓ सही जवाब!' : 'एक बार फिर बोलें'}</h2>
+            <h2>{resultTitles[step]}</h2>
             {reply.transcript && (
               <p>
                 आपने कहा: <span lang="mr">{reply.transcript}</span>
@@ -105,16 +114,16 @@ export function Drill({ lesson }: { lesson: Lesson }) {
         )}
       </div>
 
-      {step !== 'passed' && (
+      {!answered && (
         // The mic must not pick up the passenger's own line.
         <div onPointerDownCapture={passenger.stop} onKeyDownCapture={passenger.stop}>
           <MicButton key={turn.id} onRecorded={send} disabled={step === 'checking'} />
         </div>
       )}
-      {(step === 'passed' || step === 'retry' || error) && (
+      {(answered || step === 'retry' || error) && (
         <button
           type="button"
-          className={step === 'passed' ? 'drill-main' : 'drill-skip'}
+          className={answered ? 'drill-main' : 'drill-skip'}
           onClick={() => dispatch({ type: 'next', turnCount: lesson.turns.length })}
         >
           आगे बढ़ें

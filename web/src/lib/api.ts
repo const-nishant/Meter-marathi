@@ -19,6 +19,8 @@ export interface TurnRequest {
   attempt: number
 }
 
+const timedOut = (cause: unknown) => cause instanceof Error && cause.name === 'TimeoutError'
+
 export async function sendTurn(turn: TurnRequest): Promise<TurnResponse> {
   const body = new FormData()
   body.append('audio', turn.audio, turn.audio.type === 'audio/mp4' ? 'reply.mp4' : 'reply.webm')
@@ -27,10 +29,13 @@ export async function sendTurn(turn: TurnRequest): Promise<TurnResponse> {
   body.append('attempt', String(turn.attempt))
 
   const signal = AbortSignal.timeout(TIMEOUT_MS)
-  const res = await fetch('/api/turn', { method: 'POST', body, signal }).catch(() => {
-    throw new TurnError('network')
+  const res = await fetch('/api/turn', { method: 'POST', body, signal }).catch((cause) => {
+    throw new TurnError(timedOut(cause) ? 'timeout' : 'network')
   })
-  const data = (await res.json().catch(() => null)) as TurnResponse | ApiError | null
+  const data = (await res.json().catch((cause) => {
+    if (timedOut(cause)) throw new TurnError('timeout')
+    return null
+  })) as TurnResponse | ApiError | null
   if (!data) throw new TurnError('unknown')
   if (!res.ok || 'error' in data) {
     throw new TurnError('error' in data ? data.error.code : 'unknown')

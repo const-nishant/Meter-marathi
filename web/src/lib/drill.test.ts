@@ -30,6 +30,30 @@ describe('drillReducer', () => {
     expect(run({ type: 'sent' }, replied('retry'))).toMatchObject({ step: 'retry', attempt: 2 })
   })
 
+  it('ends the line when the one retry is missed too', () => {
+    const missed = run({ type: 'sent' }, replied('retry'), { type: 'sent' }, replied('retry'))
+
+    expect(missed).toMatchObject({ step: 'missed', turn: 0, reply: reply('retry') })
+    expect(drillReducer(missed, next)).toEqual({ ...START, turn: 1 })
+  })
+
+  it('can still pass on the retry', () => {
+    const passed = run({ type: 'sent' }, replied('retry'), { type: 'sent' }, replied('pass'))
+
+    expect(passed.step).toBe('passed')
+  })
+
+  it('keeps the retry when a request fails', () => {
+    const failed = run(
+      { type: 'sent' },
+      replied('retry'),
+      { type: 'sent' },
+      { type: 'failed', code: 'network' },
+    )
+
+    expect(failed).toMatchObject({ step: 'answer', attempt: 2 })
+  })
+
   it('clears the old result when a new reply is sent', () => {
     expect(run({ type: 'sent' }, replied('retry'), { type: 'sent' }).reply).toBeNull()
   })

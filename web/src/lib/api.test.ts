@@ -57,6 +57,23 @@ describe('sendTurn', () => {
       },
       'network',
     ],
+    [
+      'a request that takes too long',
+      () => {
+        throw new DOMException('signal timed out', 'TimeoutError')
+      },
+      'timeout',
+    ],
+    [
+      'a reply that stops halfway',
+      () =>
+        new Response(
+          new ReadableStream({
+            start: (body) => body.error(new DOMException('signal timed out', 'TimeoutError')),
+          }),
+        ),
+      'timeout',
+    ],
   ])('reports %s', async (_name, respond, code) => {
     mockTurnApi(respond)
 

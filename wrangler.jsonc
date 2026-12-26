@@ -8,6 +8,10 @@
       "/api/*"
     ]
   },
+  // 20 turns a minute per address: a drill needs about 6, and phones can share an address.
+  "ratelimits": [
+    { "name": "TURN_LIMITER", "namespace_id": "1001", "simple": { "limit": 20, "period": 60 } }
+  ],
   "d1_databases": [
     {
       "binding": "DB",

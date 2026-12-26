@@ -1,4 +1,5 @@
 import { Hono } from 'hono'
+import { bodyLimit } from 'hono/body-limit'
 import type { ApiError, TurnResponse } from '../shared/types'
 import { logAttempt } from './attempts'
 import { judge } from './judge'
@@ -7,7 +8,28 @@ import { SarvamError, transcribe } from './sarvam'
 
 const MAX_AUDIO_BYTES = 1024 * 1024
 
-const app = new Hono<{ Bindings: { SARVAM_API_KEY: string; DB: D1Database } }>()
+// Room for the form fields around the largest allowed recording.
+const MAX_BODY_BYTES = MAX_AUDIO_BYTES + 16 * 1024
+const TOO_LARGE: ApiError = { error: { code: 'too_large', message: 'Audio must be 1 MB or less' } }
+
+const app = new Hono<{
+  Bindings: { SARVAM_API_KEY: string; DB: D1Database; TURN_LIMITER?: RateLimit }
+}>()
+
+// Every turn costs Sarvam credits, so one address cannot send them without end.
+app.use('/api/turn', async (c, next) => {
+  const limit = await c.env.TURN_LIMITER?.limit({
+    key: c.req.header('cf-connecting-ip') ?? 'unknown',
+  })
+  if (limit && !limit.success) {
+    return c.json<ApiError>(
+      { error: { code: 'rate_limited', message: 'Too many replies, wait a minute' } },
+      429,
+    )
+  }
+  await next()
+})
+app.use('/api/turn', bodyLimit({ maxSize: MAX_BODY_BYTES, onError: (c) => c.json(TOO_LARGE, 413) }))
 
 app.get('/api/health', (c) => c.json({ ok: true }))
 
@@ -26,10 +48,7 @@ app.post('/api/turn', async (c) => {
     )
   }
   if (audio.size > MAX_AUDIO_BYTES) {
-    return c.json<ApiError>(
-      { error: { code: 'too_large', message: 'Audio must be 1 MB or less' } },
-      413,
-    )
+    return c.json(TOO_LARGE, 413)
   }
 
   const turn = findTurn(form.lessonId, form.turnId)
@@ -77,5 +96,10 @@ app.post('/api/turn', async (c) => {
 app.notFound((c) =>
   c.json<ApiError>({ error: { code: 'not_found', message: 'Not found' } }, 404),
 )
+
+app.onError((error, c) => {
+  console.error('request failed', error.name)
+  return c.json<ApiError>({ error: { code: 'internal', message: 'Something went wrong' } }, 500)
+})
 
 export default app

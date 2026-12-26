@@ -24,6 +24,17 @@ const resultTitles: Partial<Record<DrillState['step'], string>> = {
   missed: 'कोई बात नहीं, आगे बढ़ते हैं',
 }
 
+const SLOW = 0.7
+
+type Playable = Pick<HTMLAudioElement, 'playbackRate' | 'currentTime' | 'play'>
+
+export function playFromStart(audio: Playable, speed: number) {
+  audio.playbackRate = speed
+  audio.currentTime = 0
+  // A refused play() needs no message: the line is on screen and the button stays.
+  audio.play().catch(() => {})
+}
+
 function usePassengerAudio(src: string) {
   const audio = useRef<HTMLAudioElement | null>(null)
   const [missing, setMissing] = useState<string | null>(null)
@@ -40,8 +51,7 @@ function usePassengerAudio(src: string) {
 
   return {
     available: missing !== src,
-    // A refused play() needs no message: the line is on screen and the button stays.
-    play: () => void audio.current?.play().catch(() => {}),
+    play: (speed = 1) => audio.current && playFromStart(audio.current, speed),
     stop: () => audio.current?.pause(),
   }
 }
@@ -87,11 +97,23 @@ export function Drill({ lesson }: { lesson: Lesson }) {
           {turn.line}
         </p>
         {passenger.available && (
-          <button type="button" onClick={passenger.play}>
-            ▶ सुनें
-          </button>
+          <div className="drill-listen">
+            <button type="button" onClick={() => passenger.play()}>
+              ▶ सुनें
+            </button>
+            <button type="button" onClick={() => passenger.play(SLOW)}>
+              धीरे सुनें
+            </button>
+          </div>
         )}
       </div>
+
+      {!answered && (
+        <details key={turn.id} className="drill-hint">
+          <summary>हिंदी में मदद</summary>
+          <p>{turn.hintHi}</p>
+        </details>
+      )}
 
       <div className="drill-result" role="status">
         {step === 'checking' && <p>जवाब जाँच रहे हैं…</p>}

@@ -1,0 +1,74 @@
+.drill {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.drill p,
+.drill h2 {
+  margin: 0;
+}
+
+.drill h2 {
+  font-size: 1.375rem;
+}
+
+.drill-progress {
+  color: #555;
+}
+
+.drill-passenger,
+.drill-reply,
+.drill-error {
+  display: grid;
+  gap: 0.5rem;
+  padding: 1rem;
+  border-radius: 1rem;
+  background: #f0f0f0;
+}
+
+.drill-marathi {
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.drill-passed {
+  background: #e0f3e6;
+}
+
+.drill-retry {
+  background: #fff1c9;
+}
+
+.drill .drill-error {
+  background: #fde7e7;
+}
+
+.drill button:not(.mic-button) {
+  min-height: 3.5rem;
+  padding: 0 1.25rem;
+  border: 2px solid #1a1a1a;
+  border-radius: 0.75rem;
+  background: #fff;
+  color: #1a1a1a;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.drill .drill-passenger button {
+  justify-self: start;
+  min-height: 3rem;
+}
+
+.drill button.drill-main {
+  background: #f7b500;
+}
+
+.drill-done {
+  text-align: center;
+}
+
+.drill a {
+  color: inherit;
+}

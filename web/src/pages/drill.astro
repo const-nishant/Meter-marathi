@@ -1,0 +1,50 @@
+---
+import lesson from '../../../lessons/destination.json'
+import { Drill } from '../components/Drill'
+---
+
+<html lang="hi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f7b500" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" href="/favicon.ico" />
+    <title>अभ्यास: मीटर मराठी</title>
+  </head>
+  <body>
+    <header>
+      <h1 lang="mr">{lesson.title}</h1>
+    </header>
+    <main>
+      <Drill lesson={lesson} client:load />
+    </main>
+  </body>
+</html>
+
+<style>
+  body {
+    margin: 0;
+    background: #fff;
+    color: #1a1a1a;
+    font-family: system-ui, 'Noto Sans Devanagari', 'Nirmala UI', sans-serif;
+    font-size: 1.125rem;
+    line-height: 1.5;
+  }
+
+  header {
+    background: #f7b500;
+  }
+
+  h1,
+  main {
+    max-width: 30rem;
+    margin: 0 auto;
+    padding: 1.25rem;
+  }
+
+  h1 {
+    padding-block: 0.75rem;
+    font-size: 1.5rem;
+  }
+</style>

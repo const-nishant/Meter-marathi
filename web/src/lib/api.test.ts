@@ -34,6 +34,7 @@ describe('sendTurn', () => {
     const file = form.get('audio') as File
     expect(url).toBe('/api/turn')
     expect(init.method).toBe('POST')
+    expect(init.signal).toBeInstanceOf(AbortSignal)
     expect(file.name).toBe(fileName)
     expect(file.type).toBe(type)
     expect(form.get('lessonId')).toBe('destination')
@@ -55,6 +56,23 @@ describe('sendTurn', () => {
         throw new TypeError('Failed to fetch')
       },
       'network',
+    ],
+    [
+      'a request that takes too long',
+      () => {
+        throw new DOMException('signal timed out', 'TimeoutError')
+      },
+      'timeout',
+    ],
+    [
+      'a reply that stops halfway',
+      () =>
+        new Response(
+          new ReadableStream({
+            start: (body) => body.error(new DOMException('signal timed out', 'TimeoutError')),
+          }),
+        ),
+      'timeout',
     ],
   ])('reports %s', async (_name, respond, code) => {
     mockTurnApi(respond)

@@ -8,6 +8,10 @@ it('has a destination lesson', () => {
   expect(Object.keys(files)).toContain('./destination.json')
 })
 
+it('has five lessons', () => {
+  expect(Object.keys(files)).toHaveLength(5)
+})
+
 describe.each(Object.entries(files))('%s', (path, lesson) => {
   it('has only the contract fields', () => {
     expect(Object.keys(lesson).sort()).toEqual(['id', 'title', 'turns'])
@@ -39,6 +43,15 @@ describe.each(Object.entries(files))('%s', (path, lesson) => {
     for (const { examples } of lesson.turns) {
       expect(new Set(examples).size).toBeGreaterThanOrEqual(2)
       for (const example of examples) expect(example).toMatch(devanagari)
+    }
+  })
+
+  it('explains words that are in the example replies', () => {
+    for (const { examples, hintHi } of lesson.turns) {
+      const word = hintHi.match(/«(.+?)»/)?.[1]
+
+      expect(word).toBeTruthy()
+      expect(examples.join('\n')).toContain(word)
     }
   })
 

@@ -39,7 +39,7 @@ describe('POST /api/turn', () => {
     const res = await post(form())
 
     expect(res.status).toBe(200)
-    expect(await res.json()).toMatchObject({ transcript: 'कुठे जायचं', feedbackAudio: null })
+    expect(await res.json()).toMatchObject({ transcript: 'कुठे जायचं' })
     const [url, init] = fetchMock.mock.calls[0]
     const sent = init.body as FormData
     expect(url).toBe('https://api.sarvam.ai/speech-to-text')

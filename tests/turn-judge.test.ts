@@ -3,10 +3,15 @@ import app from '../worker/index'
 
 const judgement = { verdict: 'pass', feedbackHi: 'बढ़िया जवाब।', sayThis: 'हो, बसा.' }
 
-function stubSarvam(chat = () => Response.json({ choices: [{ message: { content: JSON.stringify(judgement) } }] })) {
-  const fetchMock = vi.fn(async (url: string, _init: RequestInit) =>
-    url.includes('speech-to-text') ? Response.json({ transcript: 'हो बसा' }) : chat(),
-  )
+function stubSarvam(
+  chat = () => Response.json({ choices: [{ message: { content: JSON.stringify(judgement) } }] }),
+  speech = () => Response.json({ audios: ['SUQz'] }),
+) {
+  const fetchMock = vi.fn(async (url: string, _init: RequestInit) => {
+    if (url.includes('speech-to-text')) return Response.json({ transcript: 'हो बसा' })
+    if (url.includes('text-to-speech')) return speech()
+    return chat()
+  })
   vi.stubGlobal('fetch', fetchMock)
   return fetchMock
 }
@@ -24,6 +29,7 @@ function post(fields: Record<string, string> = {}) {
 
 afterEach(() => {
   vi.unstubAllGlobals()
+  vi.restoreAllMocks()
 })
 
 describe('POST /api/turn with the judge', () => {
@@ -36,7 +42,7 @@ describe('POST /api/turn with the judge', () => {
       transcript: 'हो बसा',
       ...judgement,
       sayThis: 'हो, रिकामी आहे. बसा.',
-      feedbackAudio: null,
+      feedbackAudio: 'data:audio/mpeg;base64,SUQz',
     })
     const prompt = fetchMock.mock.calls[1][1].body as string
     expect(prompt).toContain('दादा, रिक्षा रिकामी आहे का?')
@@ -75,6 +81,29 @@ describe('POST /api/turn with the judge', () => {
       transcript: 'हो बसा',
       verdict: 'retry',
       sayThis: 'हो, रिकामी आहे. बसा.',
+    })
+  })
+
+  it('speaks the Hindi correction', async () => {
+    const fetchMock = stubSarvam()
+
+    await post().response
+
+    const speech = fetchMock.mock.calls.find(([url]) => url.includes('text-to-speech'))
+    expect(JSON.parse(speech?.[1].body as string).text).toBe(judgement.feedbackHi)
+  })
+
+  it('keeps the text when speech fails', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    stubSarvam(undefined, () => new Response('{}', { status: 503 }))
+
+    const res = await post().response
+
+    expect(res.status).toBe(200)
+    expect(await res.json()).toMatchObject({
+      verdict: 'pass',
+      feedbackHi: judgement.feedbackHi,
+      feedbackAudio: null,
     })
   })
 })

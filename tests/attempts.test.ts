@@ -18,7 +18,9 @@ function post(db: ReturnType<typeof fakeDb>, fields: Record<string, string>) {
 }
 
 beforeEach(() => {
-  vi.stubGlobal('fetch', async () => Response.json({ transcript: 'हो' }))
+  vi.stubGlobal('fetch', async (url: string) =>
+    Response.json(url.includes('text-to-speech') ? { audios: ['SUQz'] } : { transcript: 'हो' }),
+  )
 })
 
 afterEach(() => {

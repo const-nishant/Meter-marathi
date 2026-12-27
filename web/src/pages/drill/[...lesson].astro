@@ -1,6 +1,10 @@
 ---
-import lesson from '../../../lessons/destination.json'
-import { Drill } from '../components/Drill'
+import { Drill } from '../../components/Drill'
+import { drillPages } from '../../lib/lessons'
+
+export const getStaticPaths = drillPages
+
+const { lesson, label } = Astro.props
 ---
 
 <html lang="hi">
@@ -10,7 +14,7 @@ import { Drill } from '../components/Drill'
     <meta name="theme-color" content="#f7b500" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="icon" href="/favicon.ico" />
-    <title>अभ्यास: मीटर मराठी</title>
+    <title>{label}: मीटर मराठी</title>
   </head>
   <body>
     <header>

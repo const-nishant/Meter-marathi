@@ -1,8 +1,9 @@
 import { useEffect, useReducer, useRef, useState } from 'react'
 import type { Lesson, TurnResponse } from '../../../shared/types'
-import { TurnError, sendTurn } from '../lib/api'
+import { TurnError, sendTurn, type JudgedTurn } from '../lib/api'
 import { START, drillReducer, type DrillState } from '../lib/drill'
 import { MicButton } from './MicButton'
+import { ReportButton } from './ReportButton'
 import { Summary, type NextLesson } from './Summary'
 import './Drill.css'
 
@@ -83,9 +84,11 @@ interface ReplyCardProps {
   step: DrillState['step']
   reply: TurnResponse
   player: Player
+  // Without it, the card has no "This was wrong" button.
+  judged?: JudgedTurn
 }
 
-export function ReplyCard({ step, reply, player }: ReplyCardProps) {
+export function ReplyCard({ step, reply, player, judged }: ReplyCardProps) {
   const correction = useAudio(reply.feedbackAudio, player)
 
   // Each reply gets a new card, so this plays the correction once when it arrives.
@@ -110,6 +113,7 @@ export function ReplyCard({ step, reply, player }: ReplyCardProps) {
           ऐसे बोलें: <strong lang="mr">{reply.sayThis}</strong>
         </p>
       )}
+      {judged && <ReportButton {...judged} verdict={reply.verdict} />}
     </div>
   )
 }
@@ -186,7 +190,14 @@ export function Drill({ lesson, nextLesson }: DrillProps) {
       <div className="drill-result" role="status">
         {step === 'checking' && <p>जवाब जाँच रहे हैं…</p>}
         {error && <p className="drill-error">{turnErrorText(error)}</p>}
-        {reply && <ReplyCard step={step} reply={reply} player={player} />}
+        {reply && (
+          <ReplyCard
+            step={step}
+            reply={reply}
+            player={player}
+            judged={{ lessonId: lesson.id, turnId: turn.id, attempt: state.judgedAttempt }}
+          />
+        )}
       </div>
 
       {!answered && (

@@ -1,7 +1,8 @@
 import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import lesson from '../../../lessons/destination.json'
 import { Drill, ReplyCard, createPlayer, playFromStart, turnErrorText } from './Drill'
+import { REPORT_LABEL, reportErrorText } from './ReportButton'
 
 const clip = () => ({ playbackRate: 1, currentTime: 0, play: vi.fn(async () => {}), pause: vi.fn() })
 
@@ -19,6 +20,21 @@ const card = (feedbackAudio: string | null) =>
       player={createPlayer()}
     />,
   )
+
+const judged = { lessonId: 'destination', turnId: 't1', attempt: 1 }
+const judgedCard = (verdict: 'pass' | 'retry') =>
+  renderToStaticMarkup(
+    <ReplyCard
+      step={verdict === 'pass' ? 'passed' : 'retry'}
+      reply={{ transcript: 'हो', verdict, feedbackHi: '', sayThis: '', feedbackAudio: null }}
+      player={createPlayer()}
+      judged={judged}
+    />,
+  )
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
 
 describe('Drill', () => {
   it('starts at the first line with the mic ready', () => {
@@ -80,6 +96,29 @@ describe('Drill', () => {
     expect(card('data:audio/mpeg;base64,AAAA')).toContain('▶ हिंदी में सुनें')
     expect(card(null)).toContain('बैठने को भी कहें।')
     expect(card(null)).not.toContain('<button')
+  })
+
+  it('lets the driver say that either verdict was wrong', () => {
+    vi.stubGlobal('localStorage', { getItem: () => '3f2b8c1e-5a4d-4e6f-8b7a-9c0d1e2f3a4b' })
+
+    expect(judgedCard('pass')).toContain(`${REPORT_LABEL}</button>`)
+    expect(judgedCard('retry')).toContain(`${REPORT_LABEL}</button>`)
+    expect(card(null)).not.toContain(REPORT_LABEL)
+  })
+
+  it('offers no report without a device id', () => {
+    vi.stubGlobal('localStorage', undefined)
+
+    expect(judgedCard('retry')).toContain('हो')
+    expect(judgedCard('retry')).not.toContain(REPORT_LABEL)
+  })
+
+  it('says in Hindi why a report did not go through', () => {
+    expect(reportErrorText('rate_limited')).toContain('एक मिनट')
+    for (const code of ['network', 'timeout', 'something_new']) {
+      expect(reportErrorText(code)).toMatch(/[\u0900-\u097F]/)
+      expect(reportErrorText(code)).not.toContain('एक मिनट')
+    }
   })
 
   it('keeps the Hindi hint closed until the driver asks for it', () => {

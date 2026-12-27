@@ -4,6 +4,7 @@ import type { ApiError, TurnResponse } from '../shared/types'
 import { logAttempt } from './attempts'
 import { judge } from './judge'
 import { findTurn } from './lessons'
+import { resultsPage } from './results'
 import { SarvamError, transcribe } from './sarvam'
 import { speakHindi } from './tts'
 
@@ -33,6 +34,9 @@ app.use('/api/turn', async (c, next) => {
 app.use('/api/turn', bodyLimit({ maxSize: MAX_BODY_BYTES, onError: (c) => c.json(TOO_LARGE, 413) }))
 
 app.get('/api/health', (c) => c.json({ ok: true }))
+
+// Under /api/ because only those paths reach the Worker before the site's files.
+app.get('/api/results', async (c) => c.html(await resultsPage(c.env.DB)))
 
 app.post('/api/turn', async (c) => {
   const form = await c.req.parseBody().catch(() => null)

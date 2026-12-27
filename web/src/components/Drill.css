@@ -4,7 +4,11 @@
 }
 
 .drill p,
-.drill h2 {
+.drill h2,
+.drill h3,
+.drill dl,
+.drill dd,
+.drill ul {
   margin: 0;
 }
 
@@ -44,7 +48,8 @@
   background: #fde7e7;
 }
 
-.drill button:not(.mic-button) {
+.drill button:not(.mic-button),
+.drill a.drill-main {
   min-height: 3.5rem;
   padding: 0 1.25rem;
   border: 2px solid #1a1a1a;
@@ -85,7 +90,8 @@
   padding: 0 1rem 0.75rem;
 }
 
-.drill button.drill-main {
+.drill button.drill-main,
+.drill a.drill-main {
   background: #f7b500;
 }
 
@@ -94,5 +100,56 @@
 }
 
 .drill a {
+  padding: 0.75rem;
   color: inherit;
+}
+
+.drill a.drill-main {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  padding-block: 0.5rem;
+  text-decoration: none;
+}
+
+.drill a:focus-visible,
+.drill button:focus-visible {
+  outline: 4px solid #1a1a1a;
+  outline-offset: 4px;
+}
+
+.drill-counts {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.drill-counts div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.5rem 1rem;
+  border-radius: 1rem;
+  background: #f0f0f0;
+}
+
+.drill-counts dd {
+  font-size: 1.75rem;
+  font-weight: 700;
+}
+
+.drill-practice {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+
+.drill-practice li {
+  display: grid;
+  gap: 0.5rem;
+  padding: 1rem;
+  border-radius: 1rem;
+  background: #fff1c9;
 }

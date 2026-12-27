@@ -3,6 +3,7 @@ import type { Lesson, TurnResponse } from '../../../shared/types'
 import { TurnError, sendTurn } from '../lib/api'
 import { START, drillReducer, type DrillState } from '../lib/drill'
 import { MicButton } from './MicButton'
+import { Summary, type NextLesson } from './Summary'
 import './Drill.css'
 
 const TOO_SLOW = 'जवाब जाँचने में बहुत समय लगा। फिर से बोलें।'
@@ -113,7 +114,12 @@ export function ReplyCard({ step, reply, player }: ReplyCardProps) {
   )
 }
 
-export function Drill({ lesson }: { lesson: Lesson }) {
+interface DrillProps {
+  lesson: Lesson
+  nextLesson?: NextLesson
+}
+
+export function Drill({ lesson, nextLesson }: DrillProps) {
   const [state, dispatch] = useReducer(drillReducer, START)
   const { step, attempt, reply, error } = state
   const turn = lesson.turns[state.turn]
@@ -138,13 +144,12 @@ export function Drill({ lesson }: { lesson: Lesson }) {
 
   if (step === 'done') {
     return (
-      <section className="drill drill-done">
-        <h2>अभ्यास पूरा हुआ!</h2>
-        <button type="button" className="drill-main" onClick={() => dispatch({ type: 'restart' })}>
-          फिर से अभ्यास करें
-        </button>
-        <a href="/">होम पेज</a>
-      </section>
+      <Summary
+        lesson={lesson}
+        results={state.results}
+        nextLesson={nextLesson}
+        onRestart={() => dispatch({ type: 'restart' })}
+      />
     )
   }
 

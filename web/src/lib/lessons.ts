@@ -27,8 +27,9 @@ export const lessons = Object.values(files)
 
 // /drill/ opens the first lesson. Each lesson also has its own page, such as /drill/route/.
 export function drillPages() {
-  return [
-    { params: { lesson: undefined }, props: lessons[0] },
-    ...lessons.map((props) => ({ params: { lesson: props.lesson.id }, props })),
-  ]
+  const pages = lessons.map((entry, i) => ({
+    params: { lesson: entry.lesson.id },
+    props: { ...entry, next: lessons.at(i + 1) },
+  }))
+  return [{ params: { lesson: undefined }, props: pages[0].props }, ...pages]
 }

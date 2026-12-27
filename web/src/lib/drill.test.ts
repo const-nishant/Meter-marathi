@@ -2,16 +2,16 @@ import { describe, expect, it } from 'vitest'
 import type { TurnResponse } from '../../../shared/types'
 import { START, drillReducer, type DrillAction } from './drill'
 
-const reply = (verdict: TurnResponse['verdict']): TurnResponse => ({
+const reply = (verdict: TurnResponse['verdict'], sayThis = ''): TurnResponse => ({
   transcript: 'हो',
   verdict,
   feedbackHi: '',
-  sayThis: '',
+  sayThis,
   feedbackAudio: null,
 })
-const replied = (verdict: TurnResponse['verdict']): DrillAction => ({
+const replied = (verdict: TurnResponse['verdict'], sayThis?: string): DrillAction => ({
   type: 'replied',
-  reply: reply(verdict),
+  reply: reply(verdict, sayThis),
 })
 const next: DrillAction = { type: 'next', turnCount: 2 }
 const run = (...actions: DrillAction[]) => actions.reduce(drillReducer, START)
@@ -34,7 +34,11 @@ describe('drillReducer', () => {
     const missed = run({ type: 'sent' }, replied('retry'), { type: 'sent' }, replied('retry'))
 
     expect(missed).toMatchObject({ step: 'missed', turn: 0, reply: reply('retry') })
-    expect(drillReducer(missed, next)).toEqual({ ...START, turn: 1 })
+    expect(drillReducer(missed, next)).toEqual({
+      ...START,
+      turn: 1,
+      results: [{ outcome: 'missed', sayThis: '' }],
+    })
   })
 
   it('can still pass on the retry', () => {
@@ -66,7 +70,30 @@ describe('drillReducer', () => {
   })
 
   it('moves to the next line with a fresh attempt count', () => {
-    expect(run({ type: 'sent' }, replied('retry'), next)).toEqual({ ...START, turn: 1 })
+    expect(run({ type: 'sent' }, replied('retry'), next)).toEqual({
+      ...START,
+      turn: 1,
+      results: [{ outcome: 'missed', sayThis: '' }],
+    })
+  })
+
+  it('remembers how each line went', () => {
+    const on: DrillAction = { type: 'next', turnCount: 4 }
+    const sent: DrillAction = { type: 'sent' }
+    const done = run(
+      ...[sent, replied('pass'), on],
+      ...[sent, replied('retry', 'हो, बसा.'), sent, replied('pass'), on],
+      ...[sent, replied('retry'), sent, replied('retry', 'मीटरप्रमाणे होईल.'), on],
+      ...[sent, { type: 'failed', code: 'network' } as const, on],
+    )
+
+    expect(done.step).toBe('done')
+    expect(done.results).toEqual([
+      { outcome: 'first', sayThis: '' },
+      { outcome: 'retry', sayThis: '' },
+      { outcome: 'missed', sayThis: 'मीटरप्रमाणे होईल.' },
+      { outcome: 'missed', sayThis: '' },
+    ])
   })
 
   it('finishes after the last line and can start again', () => {

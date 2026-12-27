@@ -25,6 +25,13 @@ describe('drillPages', () => {
     expect(page?.props.lesson.id).toBe('destination')
   })
 
+  it('leads from each lesson to the one after it', () => {
+    const nextLinks = drillPages().map(({ props }) => props.next?.href)
+    const links = lessons.map(({ href }) => href)
+
+    expect(nextLinks).toEqual([links[1], ...links.slice(1), undefined])
+  })
+
   it('has a page behind each link', () => {
     for (const { lesson, href } of lessons) {
       const page = drillPages().find(({ params }) => `/drill/${params.lesson}/` === href)

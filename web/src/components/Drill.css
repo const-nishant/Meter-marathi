@@ -56,9 +56,29 @@
   cursor: pointer;
 }
 
+.drill-listen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
 .drill .drill-passenger button {
-  justify-self: start;
   min-height: 3rem;
+}
+
+.drill-hint {
+  border: 2px solid #1a1a1a;
+  border-radius: 0.75rem;
+}
+
+.drill-hint summary {
+  padding: 0.75rem 1rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.drill-hint p {
+  padding: 0 1rem 0.75rem;
 }
 
 .drill button.drill-main {

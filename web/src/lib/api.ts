@@ -1,4 +1,5 @@
 import type { ApiError, TurnResponse } from '../../../shared/types'
+import { getDeviceId } from './device'
 
 // Long enough for a slow upload, short enough that the driver is never stuck waiting.
 const TIMEOUT_MS = 30_000
@@ -27,6 +28,8 @@ export async function sendTurn(turn: TurnRequest): Promise<TurnResponse> {
   body.append('lessonId', turn.lessonId)
   body.append('turnId', turn.turnId)
   body.append('attempt', String(turn.attempt))
+  const deviceId = getDeviceId()
+  if (deviceId) body.append('deviceId', deviceId)
 
   const signal = AbortSignal.timeout(TIMEOUT_MS)
   const res = await fetch('/api/turn', { method: 'POST', body, signal }).catch((cause) => {

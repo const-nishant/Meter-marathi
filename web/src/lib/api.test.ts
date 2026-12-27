@@ -42,6 +42,24 @@ describe('sendTurn', () => {
     expect(form.get('attempt')).toBe('2')
   })
 
+  it('sends the saved device id with each turn', async () => {
+    const id = '3f2b8c1e-5a4d-4e6f-8b7a-9c0d1e2f3a4b'
+    vi.stubGlobal('localStorage', { getItem: () => id })
+    const fetchMock = mockTurnApi(() => Response.json(reply))
+
+    await sendTurn({ ...turn, audio: new Blob(['x']) })
+
+    expect((fetchMock.mock.calls[0][1].body as FormData).get('deviceId')).toBe(id)
+  })
+
+  it('still sends the turn when there is no device id', async () => {
+    vi.stubGlobal('localStorage', undefined)
+    const fetchMock = mockTurnApi(() => Response.json(reply))
+
+    expect(await sendTurn({ ...turn, audio: new Blob(['x']) })).toEqual(reply)
+    expect((fetchMock.mock.calls[0][1].body as FormData).has('deviceId')).toBe(false)
+  })
+
   it.each([
     [
       'the API error code',

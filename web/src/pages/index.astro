@@ -1,4 +1,6 @@
 ---
+import { lessons } from '../lib/lessons'
+
 const steps = [
   {
     who: 'passenger',
@@ -66,7 +68,21 @@ const steps = [
       <a class="start" href="/drill/">अभ्यास शुरू करें</a>
       <p class="privacy">
         जवाब समझने के लिए आपकी आवाज़ Sarvam AI को भेजी जाती है। हम आपकी आवाज़ या नाम सेव नहीं करते।
+        हम एक रैंडम नंबर और हर जवाब का नतीजा सेव करते हैं।
       </p>
+      <h2>या अपनी पसंद का अभ्यास चुनें</h2>
+      <ul>
+        {
+          lessons.map(({ lesson, label, href }) => (
+            <li>
+              <a href={href}>
+                <strong>{label}</strong>
+                <span lang="mr">{lesson.title}</span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
     </main>
   </body>
 </html>
@@ -107,7 +123,8 @@ const steps = [
     font-size: 1.375rem;
   }
 
-  ol {
+  ol,
+  ul {
     display: grid;
     gap: 1rem;
     margin: 1rem 0 1.5rem;
@@ -115,7 +132,7 @@ const steps = [
     list-style: none;
   }
 
-  li {
+  ol li {
     display: flex;
     gap: 0.75rem;
   }
@@ -185,8 +202,28 @@ const steps = [
     text-decoration: none;
   }
 
+  a:focus-visible {
+    outline: 4px solid #1a1a1a;
+    outline-offset: 4px;
+  }
+
+  ul a {
+    display: grid;
+    align-content: center;
+    min-height: 3.5rem;
+    padding: 0.75rem 1rem;
+    border: 2px solid #1a1a1a;
+    border-radius: 0.75rem;
+    color: inherit;
+    text-decoration: none;
+  }
+
+  ul span {
+    color: #444;
+  }
+
   .privacy {
-    margin-top: 0.75rem;
+    margin: 0.75rem 0 2rem;
     color: #555;
     font-size: 1rem;
     text-align: center;

@@ -1,0 +1,24 @@
+import type { Lesson } from '../../../shared/types'
+import type { LineResult } from './drill'
+
+const KEY = 'progress'
+
+// Lesson id, then turn id, then how that line went last time.
+export type Progress = Record<string, Record<string, LineResult['outcome']>>
+
+export function readProgress(): Progress {
+  try {
+    const saved: unknown = JSON.parse(localStorage.getItem(KEY) ?? '{}')
+    return saved && typeof saved === 'object' && !Array.isArray(saved) ? (saved as Progress) : {}
+  } catch {
+    return {}
+  }
+}
+
+// Stays on the phone. If it cannot be saved, the drill works the same.
+export function saveProgress(lesson: Lesson, results: LineResult[]) {
+  const lines = Object.fromEntries(lesson.turns.map(({ id }, i) => [id, results[i].outcome]))
+  try {
+    localStorage.setItem(KEY, JSON.stringify({ ...readProgress(), [lesson.id]: lines }))
+  } catch {}
+}

@@ -76,6 +76,7 @@ export function useAudio(src: string | null, player: Player) {
   }, [src])
 
   return {
+    element: audio,
     available: src !== null && missing !== src,
     play: (speed = 1) => {
       if (audio.current) player.play(audio.current, speed)

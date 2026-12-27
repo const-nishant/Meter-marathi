@@ -1,0 +1,23 @@
+.drill-marathi {
+  position: relative;
+  isolation: isolate;
+}
+
+.spoken-copy {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  color: transparent;
+  user-select: none;
+}
+
+/* The bar marks the word for a driver who cannot tell the colour. */
+.spoken-copy mark {
+  background: #f7b500;
+  color: inherit;
+  text-decoration-line: underline;
+  text-decoration-color: #1a1a1a;
+  text-decoration-thickness: 0.1em;
+  text-decoration-skip-ink: none;
+  text-underline-offset: 0.25em;
+}

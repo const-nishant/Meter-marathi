@@ -33,7 +33,7 @@ describe('TrafficSwitch', () => {
           level="beginner"
           mood={null}
           answered={false}
-          audio={{ available, play: () => {} }}
+          audio={{ available, play: () => {}, element: { current: null } }}
         >
           <TrafficSwitch on={false} onChange={() => {}} />
         </Passenger>,

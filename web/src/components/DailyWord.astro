@@ -1,0 +1,67 @@
+---
+import { dailyLines } from '../lib/daily'
+import { lessons } from '../lib/lessons'
+import { wordOf } from '../lib/word'
+
+// In the same order as the daily question, so the word helps with the question of that day.
+const words = dailyLines(lessons.map(({ lesson }) => lesson)).map(({ turn }) => wordOf(turn))
+---
+
+<h2>आज का शब्द</h2>
+{/* The words lie on top of each other, so the card is tall enough for each before one is shown. */}
+<div class="words">
+  {
+    words.map(({ word, meaning, example }) => (
+      <div>
+        <p class="word" lang="mr">{word}</p>
+        <p>मतलब: {meaning}</p>
+        <p>जैसे: <span lang="mr">{example}</span></p>
+      </div>
+    ))
+  }
+</div>
+
+<script>
+  import { dayNumber, pickDaily, whenShown } from '../lib/daily'
+
+  const words = document.querySelectorAll('.words > div')
+
+  whenShown(() => {
+    const today = pickDaily(words, dayNumber())
+    for (const word of words) word.classList.toggle('today', word === today)
+  })
+</script>
+
+<style>
+  h2,
+  p {
+    margin: 0;
+  }
+
+  h2 {
+    font-size: 1.375rem;
+  }
+
+  .words {
+    display: grid;
+    align-items: center;
+    margin-top: 1rem;
+    padding: 0.75rem 1rem;
+    border-radius: 1rem;
+    background: #fff1c9;
+  }
+
+  .words > div {
+    grid-area: 1 / 1;
+    visibility: hidden;
+  }
+
+  .words > .today {
+    visibility: visible;
+  }
+
+  .word {
+    font-size: 1.5rem;
+    font-weight: 700;
+  }
+</style>

@@ -1,5 +1,6 @@
 ---
 import AppHead from '../components/AppHead.astro'
+import DailyWord from '../components/DailyWord.astro'
 import InstallApp from '../components/InstallApp.astro'
 import MoreLinks from '../components/MoreLinks.astro'
 import { lessons } from '../lib/lessons'
@@ -87,6 +88,7 @@ const steps = [
           ))
         }
       </ul>
+      <DailyWord />
     </main>
     <InstallApp />
   </body>

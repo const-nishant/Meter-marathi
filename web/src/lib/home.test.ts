@@ -33,6 +33,10 @@ it('links to the daily question and the phrases between the start button and the
   expect(more).toContain('href="/phrases/"')
 })
 
+it('has the word of the day below the lessons', () => {
+  expect(page.indexOf('<DailyWord />')).toBeGreaterThan(page.indexOf('lessons.map('))
+})
+
 it('says who receives the recording and what is and is not saved', () => {
   const privacy = page.match(/<p class="privacy">([\s\S]*?)<\/p>/)?.[1]
 

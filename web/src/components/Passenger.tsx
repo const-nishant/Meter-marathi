@@ -1,20 +1,23 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Turn } from '../../../shared/types'
 import type { Level } from '../lib/level'
+import type { Mood } from '../lib/moods'
 import './Level.css'
 
-const SLOW = 0.7
+export const SLOW = 0.7
 
 interface Props {
   turn: Turn
   level: Level
+  mood: Mood | null
   answered: boolean
   audio: { available: boolean; play: (speed?: number) => void }
 }
 
-export function Passenger({ turn, level, answered, audio }: Props) {
+export function Passenger({ turn, level, mood, answered, audio }: Props) {
   const [asked, setAsked] = useState(false)
   const text = useRef<HTMLParagraphElement>(null)
+  const shownMood = level === 'confident' ? mood : null
   // Without sound, the text is all the driver has.
   const hidden = level === 'confident' && audio.available && !answered && !asked
 
@@ -26,7 +29,7 @@ export function Passenger({ turn, level, answered, audio }: Props) {
   return (
     <>
       <div className="drill-passenger">
-        <p>सवारी कहती है</p>
+        <p>{shownMood?.text ?? 'सवारी कहती है'}</p>
         {hidden ? (
           <button type="button" className="level-show" onClick={() => setAsked(true)}>
             लिखा हुआ देखें
@@ -38,7 +41,7 @@ export function Passenger({ turn, level, answered, audio }: Props) {
         )}
         {audio.available && (
           <div className="drill-listen">
-            <button type="button" onClick={() => audio.play()}>
+            <button type="button" onClick={() => audio.play(shownMood?.speed)}>
               ▶ सुनें
             </button>
             <button type="button" onClick={() => audio.play(SLOW)}>

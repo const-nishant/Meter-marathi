@@ -1,8 +1,10 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import head from '../components/AppHead.astro?raw'
+import daily from '../pages/daily.astro?raw'
 import drill from '../pages/drill/[...lesson].astro?raw'
 import home from '../pages/index.astro?raw'
+import phrases from '../pages/phrases.astro?raw'
 import practice from '../pages/practice.astro?raw'
 
 const file = (path: string) => new URL(`../../public${path}`, import.meta.url)
@@ -60,6 +62,8 @@ describe('page head', () => {
     ['home', home],
     ['drill', drill],
     ['practice', practice],
+    ['phrases', phrases],
+    ['daily', daily],
   ])('is shared by the %s page', (_name, page) => {
     expect(page).toContain('<AppHead />')
     expect(page).not.toMatch(/rel="icon"|theme-color/)

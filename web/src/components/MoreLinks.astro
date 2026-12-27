@@ -1,0 +1,52 @@
+<nav aria-label="रोज़ के लिए">
+  <a href="/daily/">
+    <strong>आज का सवाल</strong>
+    <span id="daily-status">अभी बाकी है</span>
+  </a>
+  <a href="/phrases/">
+    <strong>काम के वाक्य</strong>
+    <span>पढ़ें और सुनें</span>
+  </a>
+</nav>
+
+<script>
+  import { dayNumber, whenShown } from '../lib/daily'
+  import { readStreak } from '../lib/streak'
+
+  const status = document.getElementById('daily-status')!
+
+  whenShown(() => {
+    status.textContent = readStreak(dayNumber()).done ? '✓ हो गया' : 'अभी बाकी है'
+  })
+</script>
+
+<style>
+  nav {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+  }
+
+  a {
+    display: grid;
+    align-content: center;
+    min-height: 3.5rem;
+    padding: 0.5rem;
+    border: 2px solid #1a1a1a;
+    border-radius: 0.75rem;
+    color: inherit;
+    text-align: center;
+    text-decoration: none;
+  }
+
+  a:focus-visible {
+    outline: 4px solid #1a1a1a;
+    outline-offset: 4px;
+  }
+
+  span {
+    color: #444;
+    font-size: 1rem;
+  }
+</style>

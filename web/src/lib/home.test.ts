@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest'
+import more from '../components/MoreLinks.astro?raw'
 import { REPORT_LABEL } from '../components/ReportButton'
 import page from '../pages/index.astro?raw'
 
@@ -21,6 +22,15 @@ it('lists the lessons under the start button', () => {
 it('keeps the phrase practice link hidden until there is something to practise', () => {
   expect(page).toMatch(/<a [^>]*href="\/practice\/" hidden>/)
   expect(page).toContain('weakPhrases(readProgress()')
+})
+
+it('links to the daily question and the phrases between the start button and the lessons', () => {
+  const at = page.indexOf('<MoreLinks />')
+
+  expect(at).toBeGreaterThan(page.indexOf('href="/drill/"'))
+  expect(at).toBeLessThan(page.indexOf('lessons.map('))
+  expect(more).toContain('href="/daily/"')
+  expect(more).toContain('href="/phrases/"')
 })
 
 it('says who receives the recording and what is and is not saved', () => {

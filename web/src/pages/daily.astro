@@ -1,0 +1,52 @@
+---
+import AppHead from '../components/AppHead.astro'
+import { Daily } from '../components/Daily'
+import { lessons } from '../lib/lessons'
+---
+
+<html lang="hi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <AppHead />
+    <title>आज का सवाल: मीटर मराठी</title>
+  </head>
+  <body>
+    <header>
+      <h1>आज का सवाल</h1>
+    </header>
+    <main>
+      {/* The date comes from the phone, so there is nothing to show before the script runs. */}
+      <Daily lessons={lessons.map(({ lesson }) => lesson)} client:only="react">
+        <p slot="fallback">लोड हो रहा है…</p>
+      </Daily>
+    </main>
+  </body>
+</html>
+
+<style>
+  body {
+    margin: 0;
+    background: #fff;
+    color: #1a1a1a;
+    font-family: system-ui, 'Noto Sans Devanagari', 'Nirmala UI', sans-serif;
+    font-size: 1.125rem;
+    line-height: 1.5;
+  }
+
+  header {
+    background: #f7b500;
+  }
+
+  h1,
+  main {
+    max-width: 30rem;
+    margin: 0 auto;
+    padding: 1.25rem;
+  }
+
+  h1 {
+    padding-block: 0.75rem;
+    font-size: 1.5rem;
+  }
+</style>

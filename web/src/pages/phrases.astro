@@ -1,0 +1,247 @@
+---
+import AppHead from '../components/AppHead.astro'
+import { lessons } from '../lib/lessons'
+---
+
+<html lang="hi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <AppHead />
+    <title>काम के वाक्य: मीटर मराठी</title>
+  </head>
+  <body>
+    <header>
+      <div class="wrap">
+        <h1>काम के वाक्य</h1>
+        <a href="/">होम पेज</a>
+      </div>
+    </header>
+    <nav aria-label="बातचीत चुनें">
+      <ul>
+        {
+          lessons.map(({ lesson, label }) => (
+            <li>
+              <a href={`#${lesson.id}`}>{label}</a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+    <main class="wrap">
+      <p>सवारी की बात सुनें, फिर पीले डिब्बे में से कोई एक जवाब बोलें।</p>
+      {
+        lessons.map(({ lesson, label }) => (
+          <section id={lesson.id}>
+            <h2>{label}</h2>
+            {lesson.turns.map((turn) => (
+              <article>
+                <div class="line">
+                  <h3 id={`${lesson.id}-${turn.id}`} lang="mr">{turn.line}</h3>
+                  <button
+                    type="button"
+                    data-audio={turn.audio}
+                    aria-describedby={`${lesson.id}-${turn.id}`}
+                  >
+                    ▶ सुनें
+                  </button>
+                </div>
+                <ul class="replies" lang="mr">
+                  {turn.examples.map((example) => <li>{example}</li>)}
+                </ul>
+                <p class="hint">{turn.hintHi}</p>
+              </article>
+            ))}
+          </section>
+        ))
+      }
+      <a class="daily" href="/daily/">आज का सवाल</a>
+      <a class="home" href="/">होम पेज</a>
+    </main>
+  </body>
+</html>
+
+<script>
+  import { playClips } from '../lib/clips'
+
+  playClips(document.querySelectorAll<HTMLButtonElement>('[data-audio]'))
+</script>
+
+<style>
+  body {
+    margin: 0;
+    background: #fff;
+    color: #1a1a1a;
+    font-family: system-ui, 'Noto Sans Devanagari', 'Nirmala UI', sans-serif;
+    font-size: 1.125rem;
+    line-height: 1.5;
+  }
+
+  .wrap {
+    max-width: 30rem;
+    margin: 0 auto;
+    padding: 1.25rem;
+  }
+
+  header {
+    background: #f7b500;
+  }
+
+  header .wrap {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    padding-block: 0;
+  }
+
+  h1,
+  h2,
+  h3,
+  p,
+  ul {
+    margin: 0;
+    padding: 0;
+  }
+
+  ul {
+    list-style: none;
+  }
+
+  h1 {
+    padding-block: 0.75rem;
+    font-size: 1.5rem;
+  }
+
+  header a,
+  .home {
+    padding-block: 0.75rem;
+    color: inherit;
+  }
+
+  /* Stays on top, so another lesson is always one tap away. */
+  nav {
+    position: sticky;
+    top: 0;
+    border-bottom: 2px solid #1a1a1a;
+    background: #fff;
+  }
+
+  nav ul {
+    display: flex;
+    gap: 0.5rem;
+    max-width: 30rem;
+    margin: 0 auto;
+    padding: 0.5rem 1.25rem;
+    overflow-x: auto;
+  }
+
+  nav li {
+    flex: none;
+  }
+
+  nav a {
+    display: grid;
+    place-items: center;
+    min-height: 3rem;
+    padding: 0 0.875rem;
+    border-radius: 0.75rem;
+    background: #f0f0f0;
+    color: inherit;
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  main {
+    display: grid;
+    gap: 2rem;
+  }
+
+  section {
+    display: grid;
+    gap: 1.75rem;
+    /* Below the sticky list of lessons. */
+    scroll-margin-top: 5.5rem;
+  }
+
+  h2 {
+    font-size: 1.375rem;
+  }
+
+  article {
+    display: grid;
+    gap: 0.5rem;
+  }
+
+  .line {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.75rem 1rem;
+    border-radius: 1rem;
+    background: #f0f0f0;
+  }
+
+  h3 {
+    font-size: 1.25rem;
+    line-height: 1.4;
+  }
+
+  button {
+    flex: none;
+    min-height: 3rem;
+    padding: 0 0.875rem;
+    border: 2px solid #1a1a1a;
+    border-radius: 0.75rem;
+    background: #fff;
+    color: inherit;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .replies {
+    display: grid;
+    gap: 0.5rem;
+    margin-left: 1.5rem;
+    padding: 0.75rem 1rem;
+    border-radius: 1rem;
+    background: #fff1c9;
+    font-size: 1.25rem;
+    font-weight: 700;
+    line-height: 1.4;
+  }
+
+  .hint {
+    margin-left: 1.5rem;
+    color: #444;
+    font-size: 1rem;
+  }
+
+  .daily {
+    display: grid;
+    place-items: center;
+    min-height: 3.5rem;
+    border-radius: 0.75rem;
+    background: #f7b500;
+    color: inherit;
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  .home {
+    text-align: center;
+  }
+
+  a:focus-visible,
+  button:focus-visible {
+    outline: 4px solid #1a1a1a;
+    outline-offset: 4px;
+  }
+
+  /* The scrolling list would cut off an outline that is outside the link. */
+  nav a:focus-visible {
+    outline-offset: -4px;
+  }
+</style>

@@ -1,6 +1,7 @@
 ---
 import AppHead from '../components/AppHead.astro'
 import InstallApp from '../components/InstallApp.astro'
+import MoreLinks from '../components/MoreLinks.astro'
 import { lessons } from '../lib/lessons'
 
 const steps = [
@@ -67,6 +68,7 @@ const steps = [
       </ol>
       <a class="start" href="/drill/">अभ्यास शुरू करें</a>
       <a class="practice" href="/practice/" hidden>मुश्किल वाक्यों का अभ्यास करें</a>
+      <MoreLinks />
       <p class="privacy">
         जवाब समझने के लिए आपकी आवाज़ Sarvam AI को भेजी जाती है। हम आपकी आवाज़ या नाम सेव नहीं करते।
         हम एक रैंडम नंबर और हर जवाब का नतीजा सेव करते हैं।

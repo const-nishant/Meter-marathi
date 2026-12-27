@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import type { Lesson } from '../../../shared/types'
 import type { LineResult } from '../lib/drill'
+import { saveProgress } from '../lib/progress'
 
 export interface NextLesson {
   label: string
@@ -36,6 +37,7 @@ export function Summary({ lesson, results, nextLesson, onRestart }: Props) {
 
   // The button that led here is gone, so focus moves to the start of the summary.
   useEffect(() => heading.current?.focus(), [])
+  useEffect(() => saveProgress(lesson, results), [])
 
   return (
     <section className="drill drill-done">

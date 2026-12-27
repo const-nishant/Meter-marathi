@@ -22,8 +22,11 @@ passengers. Meter Marathi lets them practise by speaking, not reading lessons.
 4. Hold the mic button and answer: **हो, रिकामी आहे. बसा.** (Yes, it is. Sit.)
 5. Release. You see what was heard, whether it works, and a tip in Hindi.
 
-If a reply does not work, you get one retry and a phrase to say. The drill has
-five lines.
+If a reply does not work, you get one retry and a phrase to say, and the tip is
+read out in Hindi. At the end you see which lines to practise again.
+
+There are five lessons, chosen on the home page: destination, route, payment,
+CNG and helping a passenger.
 
 ## How it works
 
@@ -34,22 +37,27 @@ Phone (Astro + React)
 Cloudflare Worker (Hono)  POST /api/turn
   ├─ Saaras (saaras:v4)     speech to Marathi text
   ├─ Sarvam 105B            would the passenger understand it? tip in Hindi
-  └─ D1                     logs the attempt, if the app sends a device id
+  ├─ D1                     logs the attempt under a random device id
+  └─ Bulbul (bulbul:v4-flash)  reads the Hindi tip aloud
   ▼
-Transcript, verdict, Hindi tip and a phrase to say
+Transcript, verdict, Hindi tip, its audio and a phrase to say
 ```
 
 | Sarvam product | What it does here | Code |
 | --- | --- | --- |
 | Saaras `saaras:v4` | Turns the driver's Marathi into text | `worker/sarvam.ts` |
 | Sarvam 105B `sarvam-105b` | Judges meaning, not accent or grammar | `worker/judge.ts` |
+| Bulbul `bulbul:v4-flash` | Reads the Hindi tip aloud | `worker/tts.ts` |
+| Bulbul `bulbul:v4-flash` | Made the passengers' Marathi lines, once | `scripts/audio.ts` |
+
+`GET /api/results` shows tries and passes for each passenger line.
 
 ## Status
 
-Working: the home page and the five-line destination drill, judged live.
+Working: five lessons judged live, the passenger's voice, spoken Hindi tips, a
+summary screen and a results page.
 
-Not done yet: audio for the passenger's lines, spoken Hindi corrections, more
-lessons, and a summary screen.
+The Marathi lines have not yet been checked by a fluent speaker.
 
 ## Run it locally
 
@@ -90,7 +98,8 @@ Open http://localhost:8787. Git ignores `.dev.vars`; never commit it.
 
 The recording is sent to Sarvam AI to be understood. This app does not store
 audio, transcripts or names. An attempt log holds only a random device id, the
-lesson and line, the attempt number, the verdict and the time.
+lesson and line, the attempt number, the verdict and the time. How each line
+went is also saved in the browser, on your phone.
 
 ## License
 

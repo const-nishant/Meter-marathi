@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Turn } from '../../../shared/types'
 import type { Level } from '../lib/level'
 import type { Mood } from '../lib/moods'
@@ -12,9 +12,10 @@ interface Props {
   mood: Mood | null
   answered: boolean
   audio: { available: boolean; play: (speed?: number) => void }
+  children?: ReactNode
 }
 
-export function Passenger({ turn, level, mood, answered, audio }: Props) {
+export function Passenger({ turn, level, mood, answered, audio, children }: Props) {
   const [asked, setAsked] = useState(false)
   const text = useRef<HTMLParagraphElement>(null)
   const shownMood = level === 'confident' ? mood : null
@@ -49,6 +50,7 @@ export function Passenger({ turn, level, mood, answered, audio }: Props) {
             </button>
           </div>
         )}
+        {audio.available && children}
       </div>
 
       {level === 'beginner' && !answered && (

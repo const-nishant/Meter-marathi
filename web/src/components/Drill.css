@@ -66,6 +66,10 @@
   min-height: 3rem;
 }
 
+.drill-reply button {
+  justify-self: start;
+}
+
 .drill-hint {
   border: 2px solid #1a1a1a;
   border-radius: 0.75rem;

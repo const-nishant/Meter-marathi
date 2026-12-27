@@ -1,5 +1,5 @@
 import { useEffect, useReducer, useRef, useState } from 'react'
-import type { Lesson } from '../../../shared/types'
+import type { Lesson, TurnResponse } from '../../../shared/types'
 import { TurnError, sendTurn } from '../lib/api'
 import { START, drillReducer, type DrillState } from '../lib/drill'
 import { MicButton } from './MicButton'
@@ -12,6 +12,7 @@ const errorTexts: Record<string, string> = {
   stt_timeout: TOO_SLOW,
   stt_failed: 'आवाज़ समझ नहीं आई। फिर से बोलें।',
   too_large: 'जवाब बहुत लंबा था। छोटा जवाब बोलें।',
+  rate_limited: 'अभी बहुत ज़्यादा जवाब आ रहे हैं। एक मिनट रुककर फिर से बोलें।',
 }
 
 export function turnErrorText(code: string) {
@@ -35,11 +36,31 @@ export function playFromStart(audio: Playable, speed: number) {
   audio.play().catch(() => {})
 }
 
-function usePassengerAudio(src: string) {
+type Clip = Playable & Pick<HTMLAudioElement, 'pause'>
+
+// One player for the passenger and the correction, so they never sound together.
+export function createPlayer() {
+  let current: Clip | null = null
+  const stop = () => current?.pause()
+
+  return {
+    play(audio: Clip, speed = 1) {
+      stop()
+      current = audio
+      playFromStart(audio, speed)
+    },
+    stop,
+  }
+}
+
+type Player = ReturnType<typeof createPlayer>
+
+function useAudio(src: string | null, player: Player) {
   const audio = useRef<HTMLAudioElement | null>(null)
   const [missing, setMissing] = useState<string | null>(null)
 
   useEffect(() => {
+    if (!src) return
     const element = new Audio(src)
     element.onerror = () => setMissing(src)
     audio.current = element
@@ -50,10 +71,46 @@ function usePassengerAudio(src: string) {
   }, [src])
 
   return {
-    available: missing !== src,
-    play: (speed = 1) => audio.current && playFromStart(audio.current, speed),
-    stop: () => audio.current?.pause(),
+    available: src !== null && missing !== src,
+    play: (speed = 1) => {
+      if (audio.current) player.play(audio.current, speed)
+    },
   }
+}
+
+interface ReplyCardProps {
+  step: DrillState['step']
+  reply: TurnResponse
+  player: Player
+}
+
+export function ReplyCard({ step, reply, player }: ReplyCardProps) {
+  const correction = useAudio(reply.feedbackAudio, player)
+
+  // Each reply gets a new card, so this plays the correction once when it arrives.
+  useEffect(() => correction.play(), [])
+
+  return (
+    <div className={`drill-reply drill-${step}`}>
+      <h2>{resultTitles[step]}</h2>
+      {reply.transcript && (
+        <p>
+          आपने कहा: <span lang="mr">{reply.transcript}</span>
+        </p>
+      )}
+      {reply.feedbackHi && <p>{reply.feedbackHi}</p>}
+      {correction.available && (
+        <button type="button" onClick={() => correction.play()}>
+          ▶ हिंदी में सुनें
+        </button>
+      )}
+      {reply.sayThis && (
+        <p>
+          ऐसे बोलें: <strong lang="mr">{reply.sayThis}</strong>
+        </p>
+      )}
+    </div>
+  )
 }
 
 export function Drill({ lesson }: { lesson: Lesson }) {
@@ -61,7 +118,13 @@ export function Drill({ lesson }: { lesson: Lesson }) {
   const { step, attempt, reply, error } = state
   const turn = lesson.turns[state.turn]
   const answered = step === 'passed' || step === 'missed'
-  const passenger = usePassengerAudio(turn.audio)
+  const [player] = useState(createPlayer)
+  const passenger = useAudio(turn.audio, player)
+
+  function next() {
+    player.stop()
+    dispatch({ type: 'next', turnCount: lesson.turns.length })
+  }
 
   async function send(audio: Blob) {
     dispatch({ type: 'sent' })
@@ -118,27 +181,12 @@ export function Drill({ lesson }: { lesson: Lesson }) {
       <div className="drill-result" role="status">
         {step === 'checking' && <p>जवाब जाँच रहे हैं…</p>}
         {error && <p className="drill-error">{turnErrorText(error)}</p>}
-        {reply && (
-          <div className={`drill-reply drill-${step}`}>
-            <h2>{resultTitles[step]}</h2>
-            {reply.transcript && (
-              <p>
-                आपने कहा: <span lang="mr">{reply.transcript}</span>
-              </p>
-            )}
-            {reply.feedbackHi && <p>{reply.feedbackHi}</p>}
-            {reply.sayThis && (
-              <p>
-                ऐसे बोलें: <strong lang="mr">{reply.sayThis}</strong>
-              </p>
-            )}
-          </div>
-        )}
+        {reply && <ReplyCard step={step} reply={reply} player={player} />}
       </div>
 
       {!answered && (
-        // The mic must not pick up the passenger's own line.
-        <div onPointerDownCapture={passenger.stop} onKeyDownCapture={passenger.stop}>
+        // The mic must not pick up our own audio.
+        <div onPointerDownCapture={player.stop} onKeyDownCapture={player.stop}>
           <MicButton key={turn.id} onRecorded={send} disabled={step === 'checking'} />
         </div>
       )}
@@ -146,7 +194,7 @@ export function Drill({ lesson }: { lesson: Lesson }) {
         <button
           type="button"
           className={answered ? 'drill-main' : 'drill-skip'}
-          onClick={() => dispatch({ type: 'next', turnCount: lesson.turns.length })}
+          onClick={next}
         >
           आगे बढ़ें
         </button>

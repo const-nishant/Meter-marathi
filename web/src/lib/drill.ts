@@ -9,6 +9,8 @@ export interface DrillState {
   step: 'answer' | 'checking' | 'passed' | 'retry' | 'missed' | 'done'
   turn: number
   attempt: number
+  // The attempt that the reply is about. After a retry, attempt is already the next one.
+  judgedAttempt: number
   reply: TurnResponse | null
   error: string | null
   results: LineResult[]
@@ -28,6 +30,7 @@ export const START: DrillState = {
   step: 'answer',
   turn: 0,
   attempt: 1,
+  judgedAttempt: 0,
   reply: null,
   error: null,
   results: [],
@@ -43,11 +46,13 @@ export function drillReducer(state: DrillState, action: DrillAction): DrillState
   switch (action.type) {
     case 'sent':
       return { ...state, step: 'checking', reply: null, error: null }
-    case 'replied':
-      if (action.reply.verdict === 'pass') return { ...state, step: 'passed', reply: action.reply }
+    case 'replied': {
+      const judged = { ...state, reply: action.reply, judgedAttempt: state.attempt }
+      if (action.reply.verdict === 'pass') return { ...judged, step: 'passed' }
       return state.attempt < MAX_ATTEMPTS
-        ? { ...state, step: 'retry', reply: action.reply, attempt: state.attempt + 1 }
-        : { ...state, step: 'missed', reply: action.reply }
+        ? { ...judged, step: 'retry', attempt: state.attempt + 1 }
+        : { ...judged, step: 'missed' }
+    }
     case 'failed':
       return { ...state, step: 'answer', error: action.code }
     case 'next': {

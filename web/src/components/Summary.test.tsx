@@ -57,6 +57,13 @@ describe('Summary', () => {
     expect(summary(results)).not.toContain('href="/drill/')
   })
 
+  it('links to phrase practice when a line was not right the first time', () => {
+    for (const result of [retry, missed]) {
+      expect(summary([first, first, first, first, result])).toContain('href="/practice/"')
+    }
+    expect(summary(lesson.turns.map(() => first))).not.toContain('href="/practice/"')
+  })
+
   it('always offers another try and the home page', () => {
     const html = summary(lesson.turns.map(() => first))
 

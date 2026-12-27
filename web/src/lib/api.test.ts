@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { sendTurn } from './api'
+import { sendReport, sendTurn } from './api'
 
 const reply = {
   transcript: 'हो, बसा',
@@ -9,8 +9,9 @@ const reply = {
   feedbackAudio: null,
 }
 const turn = { lessonId: 'destination', turnId: 't1', attempt: 2 }
+const id = '3f2b8c1e-5a4d-4e6f-8b7a-9c0d1e2f3a4b'
 
-function mockTurnApi(respond: () => Response) {
+function mockApi(respond: () => Response) {
   const fetchMock = vi.fn(async (_url: string, _init: RequestInit) => respond())
   vi.stubGlobal('fetch', fetchMock)
   return fetchMock
@@ -25,7 +26,7 @@ describe('sendTurn', () => {
     ['Android Chrome', 'audio/webm', 'reply.webm'],
     ['iPhone Safari', 'audio/mp4', 'reply.mp4'],
   ])('sends a recording from %s', async (_name, type, fileName) => {
-    const fetchMock = mockTurnApi(() => Response.json(reply))
+    const fetchMock = mockApi(() => Response.json(reply))
 
     expect(await sendTurn({ ...turn, audio: new Blob(['sound'], { type }) })).toEqual(reply)
 
@@ -43,9 +44,8 @@ describe('sendTurn', () => {
   })
 
   it('sends the saved device id with each turn', async () => {
-    const id = '3f2b8c1e-5a4d-4e6f-8b7a-9c0d1e2f3a4b'
     vi.stubGlobal('localStorage', { getItem: () => id })
-    const fetchMock = mockTurnApi(() => Response.json(reply))
+    const fetchMock = mockApi(() => Response.json(reply))
 
     await sendTurn({ ...turn, audio: new Blob(['x']) })
 
@@ -54,7 +54,7 @@ describe('sendTurn', () => {
 
   it('still sends the turn when there is no device id', async () => {
     vi.stubGlobal('localStorage', undefined)
-    const fetchMock = mockTurnApi(() => Response.json(reply))
+    const fetchMock = mockApi(() => Response.json(reply))
 
     expect(await sendTurn({ ...turn, audio: new Blob(['x']) })).toEqual(reply)
     expect((fetchMock.mock.calls[0][1].body as FormData).has('deviceId')).toBe(false)
@@ -93,8 +93,50 @@ describe('sendTurn', () => {
       'timeout',
     ],
   ])('reports %s', async (_name, respond, code) => {
-    mockTurnApi(respond)
+    mockApi(respond)
 
     await expect(sendTurn({ ...turn, audio: new Blob(['x']) })).rejects.toMatchObject({ code })
+  })
+})
+
+describe('sendReport', () => {
+  const report = { ...turn, verdict: 'retry', deviceId: id } as const
+
+  it('sends which verdict was wrong, and nothing else', async () => {
+    const fetchMock = mockApi(() => Response.json({ ok: true }))
+
+    await sendReport(report)
+
+    const [url, init] = fetchMock.mock.calls[0]
+    expect(url).toBe('/api/report')
+    expect(init.method).toBe('POST')
+    expect(init.headers).toEqual({ 'content-type': 'application/json' })
+    expect(init.signal).toBeInstanceOf(AbortSignal)
+    expect(JSON.parse(init.body as string)).toEqual({
+      lessonId: 'destination',
+      turnId: 't1',
+      attempt: 2,
+      verdict: 'retry',
+      deviceId: id,
+    })
+  })
+
+  it.each([
+    [
+      'too many reports',
+      () => Response.json({ error: { code: 'rate_limited', message: 'x' } }, { status: 429 }),
+      'rate_limited',
+    ],
+    [
+      'a report that takes too long',
+      () => {
+        throw new DOMException('signal timed out', 'TimeoutError')
+      },
+      'timeout',
+    ],
+  ])('fails on %s', async (_name, respond, code) => {
+    mockApi(respond)
+
+    await expect(sendReport(report)).rejects.toMatchObject({ code })
   })
 })

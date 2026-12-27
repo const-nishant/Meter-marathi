@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest'
+import { REPORT_LABEL } from '../components/ReportButton'
 import page from '../pages/index.astro?raw'
 
 it('is a Hindi page with a real title and heading', () => {
@@ -17,10 +18,23 @@ it('lists the lessons under the start button', () => {
   expect(page.indexOf('lessons.map(')).toBeGreaterThan(page.indexOf('href="/drill/"'))
 })
 
+it('keeps the phrase practice link hidden until there is something to practise', () => {
+  expect(page).toMatch(/<a [^>]*href="\/practice\/" hidden>/)
+  expect(page).toContain('weakPhrases(readProgress()')
+})
+
 it('says who receives the recording and what is and is not saved', () => {
   const privacy = page.match(/<p class="privacy">([\s\S]*?)<\/p>/)?.[1]
 
   expect(privacy).toContain('Sarvam AI')
   expect(privacy).toContain('सेव नहीं करते')
   expect(privacy).toMatch(/रैंडम नंबर.*नतीजा.*सेव करते हैं/)
+})
+
+it('says that a report is saved with the random number', () => {
+  const privacy = page.match(/<p class="privacy">([\s\S]*?)<\/p>/)?.[1]
+  const report = privacy?.slice(privacy.indexOf(REPORT_LABEL))
+
+  expect(privacy).toContain(`“${REPORT_LABEL}”`)
+  expect(report).toMatch(/रैंडम नंबर.*सेव करते हैं/)
 })

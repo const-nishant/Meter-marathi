@@ -153,3 +153,22 @@
   border-radius: 1rem;
   background: #fff1c9;
 }
+
+/* As tall as the button, so the page does not move when the thanks replaces it. */
+.drill-report {
+  display: grid;
+  gap: 0.5rem;
+  align-items: center;
+  min-height: 3.5rem;
+}
+
+.drill .drill-report button {
+  border-width: 1px;
+  background: transparent;
+  font-weight: 400;
+}
+
+.drill-report button[aria-disabled='true'] {
+  opacity: 0.6;
+  cursor: default;
+}

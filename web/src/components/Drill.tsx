@@ -1,8 +1,13 @@
 import { useEffect, useReducer, useRef, useState } from 'react'
 import type { Lesson, TurnResponse } from '../../../shared/types'
-import { TurnError, sendTurn } from '../lib/api'
+import { TurnError, sendTurn, type JudgedTurn } from '../lib/api'
 import { START, drillReducer, type DrillState } from '../lib/drill'
+import { readLevel, saveLevel, type Level } from '../lib/level'
+import { nextMood, type Mood } from '../lib/moods'
+import { LevelSwitch } from './LevelSwitch'
 import { MicButton } from './MicButton'
+import { Passenger } from './Passenger'
+import { ReportButton } from './ReportButton'
 import { Summary, type NextLesson } from './Summary'
 import './Drill.css'
 
@@ -26,14 +31,12 @@ const resultTitles: Partial<Record<DrillState['step'], string>> = {
   missed: 'कोई बात नहीं, आगे बढ़ते हैं',
 }
 
-const SLOW = 0.7
-
 type Playable = Pick<HTMLAudioElement, 'playbackRate' | 'currentTime' | 'play'>
 
 export function playFromStart(audio: Playable, speed: number) {
   audio.playbackRate = speed
   audio.currentTime = 0
-  // A refused play() needs no message: the line is on screen and the button stays.
+  // A refused play() needs no message: the text and the play button are still there.
   audio.play().catch(() => {})
 }
 
@@ -56,7 +59,7 @@ export function createPlayer() {
 
 type Player = ReturnType<typeof createPlayer>
 
-function useAudio(src: string | null, player: Player) {
+export function useAudio(src: string | null, player: Player) {
   const audio = useRef<HTMLAudioElement | null>(null)
   const [missing, setMissing] = useState<string | null>(null)
 
@@ -83,9 +86,11 @@ interface ReplyCardProps {
   step: DrillState['step']
   reply: TurnResponse
   player: Player
+  // Without it, the card has no "This was wrong" button.
+  judged?: JudgedTurn
 }
 
-export function ReplyCard({ step, reply, player }: ReplyCardProps) {
+export function ReplyCard({ step, reply, player, judged }: ReplyCardProps) {
   const correction = useAudio(reply.feedbackAudio, player)
 
   // Each reply gets a new card, so this plays the correction once when it arrives.
@@ -110,6 +115,7 @@ export function ReplyCard({ step, reply, player }: ReplyCardProps) {
           ऐसे बोलें: <strong lang="mr">{reply.sayThis}</strong>
         </p>
       )}
+      {judged && <ReportButton {...judged} verdict={reply.verdict} />}
     </div>
   )
 }
@@ -126,10 +132,30 @@ export function Drill({ lesson, nextLesson }: DrillProps) {
   const answered = step === 'passed' || step === 'missed'
   const [player] = useState(createPlayer)
   const passenger = useAudio(turn.audio, player)
+  const [level, setLevel] = useState<Level>('beginner')
+  const [mood, setMood] = useState<Mood | null>(null)
+
+  // The page is built for a beginner, so the saved level is read after it loads.
+  useEffect(() => setLevel(readLevel()), [])
+
+  // One mood for the whole run, picked when it is first needed.
+  useEffect(() => {
+    if (level === 'confident' && !mood) setMood(nextMood())
+  }, [level, mood])
+
+  function changeLevel(level: Level) {
+    setLevel(level)
+    saveLevel(level)
+  }
 
   function next() {
     player.stop()
     dispatch({ type: 'next', turnCount: lesson.turns.length })
+  }
+
+  function restart() {
+    setMood(mood && nextMood(mood.id))
+    dispatch({ type: 'restart' })
   }
 
   async function send(audio: Blob) {
@@ -148,45 +174,40 @@ export function Drill({ lesson, nextLesson }: DrillProps) {
         lesson={lesson}
         results={state.results}
         nextLesson={nextLesson}
-        onRestart={() => dispatch({ type: 'restart' })}
+        onRestart={restart}
       />
     )
   }
 
   return (
     <section className="drill">
-      <p className="drill-progress">
-        सवाल {state.turn + 1} / {lesson.turns.length}
-      </p>
-
-      <div className="drill-passenger">
-        <p>सवारी कहती है</p>
-        <p className="drill-marathi" lang="mr">
-          {turn.line}
+      <div className="level-top">
+        <p className="drill-progress">
+          सवाल {state.turn + 1} / {lesson.turns.length}
         </p>
-        {passenger.available && (
-          <div className="drill-listen">
-            <button type="button" onClick={() => passenger.play()}>
-              ▶ सुनें
-            </button>
-            <button type="button" onClick={() => passenger.play(SLOW)}>
-              धीरे सुनें
-            </button>
-          </div>
-        )}
+        <LevelSwitch level={level} onChange={changeLevel} />
       </div>
 
-      {!answered && (
-        <details key={turn.id} className="drill-hint">
-          <summary>हिंदी में मदद</summary>
-          <p>{turn.hintHi}</p>
-        </details>
-      )}
+      <Passenger
+        key={turn.id}
+        turn={turn}
+        level={level}
+        mood={mood}
+        answered={answered}
+        audio={passenger}
+      />
 
       <div className="drill-result" role="status">
         {step === 'checking' && <p>जवाब जाँच रहे हैं…</p>}
         {error && <p className="drill-error">{turnErrorText(error)}</p>}
-        {reply && <ReplyCard step={step} reply={reply} player={player} />}
+        {reply && (
+          <ReplyCard
+            step={step}
+            reply={reply}
+            player={player}
+            judged={{ lessonId: lesson.id, turnId: turn.id, attempt: state.judgedAttempt }}
+          />
+        )}
       </div>
 
       {!answered && (

@@ -16,9 +16,20 @@ export function readProgress(): Progress {
 }
 
 // Stays on the phone. If it cannot be saved, the drill works the same.
-export function saveProgress(lesson: Lesson, results: LineResult[]) {
-  const lines = Object.fromEntries(lesson.turns.map(({ id }, i) => [id, results[i].outcome]))
+function saveLines(lessonId: string, lines: Progress[string]) {
   try {
-    localStorage.setItem(KEY, JSON.stringify({ ...readProgress(), [lesson.id]: lines }))
+    localStorage.setItem(KEY, JSON.stringify({ ...readProgress(), [lessonId]: lines }))
   } catch {}
+}
+
+export function saveProgress(lesson: Lesson, results: LineResult[]) {
+  saveLines(
+    lesson.id,
+    Object.fromEntries(lesson.turns.map(({ id }, i) => [id, results[i].outcome])),
+  )
+}
+
+// A phrase said right in practice counts as right, so it leaves the practice list.
+export function savePractised(lessonId: string, turnId: string) {
+  saveLines(lessonId, { ...readProgress()[lessonId], [turnId]: 'first' })
 }

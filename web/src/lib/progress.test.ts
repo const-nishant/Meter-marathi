@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import lesson from '../../../lessons/destination.json'
 import type { LineResult } from './drill'
-import { readProgress, saveProgress } from './progress'
+import { readProgress, savePractised, saveProgress } from './progress'
 
 const results: LineResult[] = lesson.turns.map((_turn, i) =>
   i === 0 ? { outcome: 'missed', sayThis: 'हो.' } : { outcome: 'first', sayThis: '' },
@@ -60,5 +60,23 @@ describe('saved progress', () => {
 
     expect(() => saveProgress(lesson, results)).not.toThrow()
     expect(readProgress()).toEqual({})
+  })
+})
+
+describe('a phrase said right in practice', () => {
+  it('is saved as right, and nothing else changes', () => {
+    mockStorage(JSON.stringify({ route: { t1: 'retry' }, destination: saved }))
+    savePractised('destination', 't1')
+
+    expect(readProgress()).toEqual({
+      route: { t1: 'retry' },
+      destination: { ...saved, t1: 'first' },
+    })
+  })
+
+  it('carries on when it cannot be saved', () => {
+    vi.stubGlobal('localStorage', { getItem: () => null, setItem: blocked })
+
+    expect(() => savePractised('destination', 't1')).not.toThrow()
   })
 })

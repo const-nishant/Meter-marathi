@@ -1,0 +1,60 @@
+<footer>
+  <button type="button" hidden>होम स्क्रीन पर जोड़ें</button>
+  <p hidden>
+    होम स्क्रीन पर रखने के लिए Safari के मेन्यू में “शेयर करें”{' '}
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+      <path
+        d="M8 10H5v11h14V10h-3M12 15V3M8 7l4-4 4 4"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      />
+    </svg>{' '}
+    दबाएँ, फिर “होम स्क्रीन पर जोड़ें” (Add to Home Screen) चुनें।
+  </p>
+</footer>
+
+<script>
+  import { offerInstall } from '../lib/install'
+
+  const footer = document.querySelector('footer')!
+  offerInstall(window, footer.querySelector('button')!, footer.querySelector('p')!)
+</script>
+
+<style>
+  footer {
+    max-width: 30rem;
+    margin: 0 auto;
+    text-align: center;
+  }
+
+  button {
+    min-height: 3rem;
+    margin: 0 1.25rem 1.5rem;
+    padding: 0 1.25rem;
+    border: 2px solid #1a1a1a;
+    border-radius: 0.75rem;
+    background: #fff;
+    color: inherit;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  button:focus-visible {
+    outline: 4px solid #1a1a1a;
+    outline-offset: 4px;
+  }
+
+  p {
+    margin: 0 1.25rem 1.5rem;
+    color: #555;
+    font-size: 1rem;
+  }
+
+  svg {
+    vertical-align: -0.2em;
+  }
+</style>

@@ -41,6 +41,15 @@ describe('drillReducer', () => {
     })
   })
 
+  it('remembers which attempt was judged, not the one that comes next', () => {
+    const sent: DrillAction = { type: 'sent' }
+
+    expect(run(sent, replied('pass')).judgedAttempt).toBe(1)
+    expect(run(sent, replied('retry'))).toMatchObject({ judgedAttempt: 1, attempt: 2 })
+    expect(run(sent, replied('retry'), sent, replied('retry')).judgedAttempt).toBe(2)
+    expect(run(sent, replied('retry'), sent, replied('pass')).judgedAttempt).toBe(2)
+  })
+
   it('can still pass on the retry', () => {
     const passed = run({ type: 'sent' }, replied('retry'), { type: 'sent' }, replied('pass'))
 

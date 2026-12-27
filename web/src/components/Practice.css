@@ -1,0 +1,25 @@
+.practice-say {
+  display: grid;
+  gap: 0.25rem;
+  padding: 1rem;
+  border: 3px solid #f7b500;
+  border-radius: 1rem;
+}
+
+.practice-phrase {
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.35;
+  overflow-wrap: break-word;
+}
+
+.drill a.practice-link {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  min-height: 3.5rem;
+  border: 2px solid #1a1a1a;
+  border-radius: 0.75rem;
+  font-weight: 700;
+  text-decoration: none;
+}

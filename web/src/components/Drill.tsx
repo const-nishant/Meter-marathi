@@ -57,7 +57,7 @@ export function createPlayer() {
 
 type Player = ReturnType<typeof createPlayer>
 
-function useAudio(src: string | null, player: Player) {
+export function useAudio(src: string | null, player: Player) {
   const audio = useRef<HTMLAudioElement | null>(null)
   const [missing, setMissing] = useState<string | null>(null)
 

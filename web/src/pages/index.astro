@@ -66,6 +66,7 @@ const steps = [
         }
       </ol>
       <a class="start" href="/drill/">अभ्यास शुरू करें</a>
+      <a class="practice" href="/practice/" hidden>मुश्किल वाक्यों का अभ्यास करें</a>
       <p class="privacy">
         जवाब समझने के लिए आपकी आवाज़ Sarvam AI को भेजी जाती है। हम आपकी आवाज़ या नाम सेव नहीं करते।
         हम एक रैंडम नंबर और हर जवाब का नतीजा सेव करते हैं।
@@ -87,6 +88,20 @@ const steps = [
     </main>
   </body>
 </html>
+
+<script>
+  import { lessons } from '../lib/lessons'
+  import { weakPhrases } from '../lib/practice'
+  import { readProgress } from '../lib/progress'
+
+  const link = document.querySelector<HTMLAnchorElement>('.practice')
+  const all = lessons.map(({ lesson }) => lesson)
+
+  // Also runs when the Back button brings this page back.
+  addEventListener('pageshow', () => {
+    if (link) link.hidden = weakPhrases(readProgress(), all).length === 0
+  })
+</script>
 
 <style>
   body {
@@ -201,6 +216,23 @@ const steps = [
     font-size: 1.25rem;
     font-weight: 700;
     text-decoration: none;
+  }
+
+  .practice {
+    display: grid;
+    place-items: center;
+    min-height: 3.5rem;
+    margin-top: 0.75rem;
+    border: 2px solid #1a1a1a;
+    border-radius: 0.75rem;
+    color: inherit;
+    font-weight: 700;
+    text-align: center;
+    text-decoration: none;
+  }
+
+  .practice[hidden] {
+    display: none;
   }
 
   a:focus-visible {

@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import type { Lesson } from '../../../shared/types'
 import type { LineResult } from '../lib/drill'
 import { saveProgress } from '../lib/progress'
+import './Practice.css'
 
 export interface NextLesson {
   label: string
@@ -71,6 +72,12 @@ export function Summary({ lesson, results, nextLesson, onRestart }: Props) {
             ))}
           </ul>
         </>
+      )}
+
+      {count('first') < results.length && (
+        <a className="practice-link" href="/practice/">
+          मुश्किल वाक्यों का अभ्यास करें
+        </a>
       )}
 
       {nextLesson && (

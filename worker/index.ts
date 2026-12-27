@@ -1,9 +1,10 @@
-import { Hono } from 'hono'
+import { Hono, type MiddlewareHandler } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import type { ApiError, TurnResponse } from '../shared/types'
 import { logAttempt } from './attempts'
 import { judge } from './judge'
 import { findTurn } from './lessons'
+import { saveReport } from './report'
 import { resultsPage } from './results'
 import { SarvamError, transcribe } from './sarvam'
 import { speakHindi } from './tts'
@@ -14,29 +15,44 @@ const MAX_AUDIO_BYTES = 1024 * 1024
 const MAX_BODY_BYTES = MAX_AUDIO_BYTES + 16 * 1024
 const TOO_LARGE: ApiError = { error: { code: 'too_large', message: 'Audio must be 1 MB or less' } }
 
-const app = new Hono<{
-  Bindings: { SARVAM_API_KEY: string; DB: D1Database; TURN_LIMITER?: RateLimit }
-}>()
+const TOO_LARGE_REPORT: ApiError = { error: { code: 'too_large', message: 'Report is too large' } }
 
-// Every turn costs Sarvam credits, so one address cannot send them without end.
-app.use('/api/turn', async (c, next) => {
+type Env = { Bindings: { SARVAM_API_KEY: string; DB: D1Database; TURN_LIMITER?: RateLimit } }
+
+const app = new Hono<Env>()
+
+// One address cannot send requests without end. Each name is counted on its own.
+const rateLimit = (name = ''): MiddlewareHandler<Env> => async (c, next) => {
   const limit = await c.env.TURN_LIMITER?.limit({
-    key: c.req.header('cf-connecting-ip') ?? 'unknown',
+    key: name + (c.req.header('cf-connecting-ip') ?? 'unknown'),
   })
   if (limit && !limit.success) {
     return c.json<ApiError>(
-      { error: { code: 'rate_limited', message: 'Too many replies, wait a minute' } },
+      { error: { code: 'rate_limited', message: 'Too many requests, wait a minute' } },
       429,
     )
   }
   await next()
-})
+}
+
+// Every turn costs Sarvam credits.
+app.use('/api/turn', rateLimit())
+app.use('/api/report', rateLimit('report:'))
+app.use('/api/results', rateLimit('results:'))
+app.use('/api/report', bodyLimit({ maxSize: 1024, onError: (c) => c.json(TOO_LARGE_REPORT, 413) }))
 app.use('/api/turn', bodyLimit({ maxSize: MAX_BODY_BYTES, onError: (c) => c.json(TOO_LARGE, 413) }))
 
 app.get('/api/health', (c) => c.json({ ok: true }))
 
 // Under /api/ because only those paths reach the Worker before the site's files.
 app.get('/api/results', async (c) => c.html(await resultsPage(c.env.DB)))
+
+app.post('/api/report', async (c) => {
+  const error = await saveReport(c.env.DB, await c.req.text())
+  if (!error) return c.json({ ok: true })
+  const message = error === 'unknown_turn' ? 'Unknown lesson or turn' : 'Missing or invalid field'
+  return c.json<ApiError>({ error: { code: error, message } }, 400)
+})
 
 app.post('/api/turn', async (c) => {
   const form = await c.req.parseBody().catch(() => null)

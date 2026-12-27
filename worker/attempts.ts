@@ -9,11 +9,11 @@ interface Attempt {
 }
 
 // Only fixed shapes are stored, so free text such as a name never reaches the database.
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 const SLUG = /^[a-z0-9-]{1,32}$/
-const COUNT = /^[1-9][0-9]?$/
+export const COUNT = /^[1-9][0-9]?$/
 
-const matches = (value: unknown, pattern: RegExp) =>
+export const matches = (value: unknown, pattern: RegExp) =>
   typeof value === 'string' && pattern.test(value)
 
 export async function logAttempt(db: D1Database, entry: Attempt): Promise<void> {

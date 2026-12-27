@@ -96,6 +96,9 @@ Open http://localhost:8787. Git ignores `.dev.vars`; never commit it.
 
 ## Privacy
 
+If you tap “This was wrong”, we save your random device id, the line, the
+attempt, the verdict and the time.
+
 The recording is sent to Sarvam AI to be understood. This app does not store
 audio, transcripts or names. An attempt log holds only a random device id, the
 lesson and line, the attempt number, the verdict and the time. How each line

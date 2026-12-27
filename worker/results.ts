@@ -10,9 +10,19 @@ interface Row {
 // Totals only: device ids are counted, never read out.
 const BY_LINE = `SELECT lesson_id, turn_id, COUNT(*) AS tries, SUM(verdict = 'pass') AS passes
   FROM attempts GROUP BY lesson_id, turn_id ORDER BY lesson_id, turn_id`
-const DRIVERS = 'SELECT COUNT(DISTINCT device_id) AS drivers FROM attempts'
+const DRIVERS = `SELECT COUNT(DISTINCT device_id) AS drivers FROM attempts
+  WHERE lesson_id || '/' || turn_id IN (SELECT value FROM json_each(?))`
+
+// The page is public and reads the whole table, so it is built at most once a minute.
+const KEEP_MS = 60_000
+let kept = { page: '', until: 0 }
 
 export async function resultsPage(db: D1Database): Promise<string> {
+  if (Date.now() >= kept.until) kept = { page: await build(db), until: Date.now() + KEEP_MS }
+  return kept.page
+}
+
+async function build(db: D1Database): Promise<string> {
   const { results } = await db.prepare(BY_LINE).all<Row>()
   // Only lines from the lessons are shown, so nothing a caller typed reaches the page.
   const lines = results.flatMap((row) => {
@@ -21,7 +31,9 @@ export async function resultsPage(db: D1Database): Promise<string> {
   })
   if (!lines.length) return page('<p>No replies logged yet.</p>')
 
-  const drivers = (await db.prepare(DRIVERS).first<{ drivers: number }>())?.drivers ?? 0
+  const known = JSON.stringify(lines.map((row) => `${row.lesson_id}/${row.turn_id}`))
+  const counted = await db.prepare(DRIVERS).bind(known).first<{ drivers: number }>()
+  const drivers = counted?.drivers ?? 0
   const tries = lines.reduce((sum, row) => sum + row.tries, 0)
   const passes = lines.reduce((sum, row) => sum + row.passes, 0)
   const cells = lines.map(
@@ -30,7 +42,7 @@ export async function resultsPage(db: D1Database): Promise<string> {
       `<td>${row.tries}</td><td>${row.passes}</td><td>${Math.round((100 * row.passes) / row.tries)}%</td></tr>`,
   )
 
-  return page(`<p>${drivers} drivers, ${tries} tries, ${passes} passed</p>
+  return page(`<p>${drivers} ${drivers === 1 ? 'driver' : 'drivers'}, ${tries} tries, ${passes} passed</p>
 <table>
 <tr><th>Lesson</th><th>Passenger said</th><th>Tries</th><th>Passed</th><th>Rate</th></tr>
 ${cells.join('\n')}

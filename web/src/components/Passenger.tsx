@@ -1,0 +1,59 @@
+import { useEffect, useRef, useState } from 'react'
+import type { Turn } from '../../../shared/types'
+import type { Level } from '../lib/level'
+import './Level.css'
+
+const SLOW = 0.7
+
+interface Props {
+  turn: Turn
+  level: Level
+  answered: boolean
+  audio: { available: boolean; play: (speed?: number) => void }
+}
+
+export function Passenger({ turn, level, answered, audio }: Props) {
+  const [asked, setAsked] = useState(false)
+  const text = useRef<HTMLParagraphElement>(null)
+  // Without sound, the text is all the driver has.
+  const hidden = level === 'confident' && audio.available && !answered && !asked
+
+  // The button that was tapped is gone, so focus moves to the text.
+  useEffect(() => {
+    if (asked) text.current?.focus()
+  }, [asked])
+
+  return (
+    <>
+      <div className="drill-passenger">
+        <p>सवारी कहती है</p>
+        {hidden ? (
+          <button type="button" className="level-show" onClick={() => setAsked(true)}>
+            लिखा हुआ देखें
+          </button>
+        ) : (
+          <p ref={text} className="drill-marathi" lang="mr" tabIndex={asked ? -1 : undefined}>
+            {turn.line}
+          </p>
+        )}
+        {audio.available && (
+          <div className="drill-listen">
+            <button type="button" onClick={() => audio.play()}>
+              ▶ सुनें
+            </button>
+            <button type="button" onClick={() => audio.play(SLOW)}>
+              धीरे सुनें
+            </button>
+          </div>
+        )}
+      </div>
+
+      {level === 'beginner' && !answered && (
+        <details className="drill-hint">
+          <summary>हिंदी में मदद</summary>
+          <p>{turn.hintHi}</p>
+        </details>
+      )}
+    </>
+  )
+}

@@ -2,7 +2,10 @@ import { useEffect, useReducer, useRef, useState } from 'react'
 import type { Lesson, TurnResponse } from '../../../shared/types'
 import { TurnError, sendTurn, type JudgedTurn } from '../lib/api'
 import { START, drillReducer, type DrillState } from '../lib/drill'
+import { readLevel, saveLevel, type Level } from '../lib/level'
+import { LevelSwitch } from './LevelSwitch'
 import { MicButton } from './MicButton'
+import { Passenger } from './Passenger'
 import { ReportButton } from './ReportButton'
 import { Summary, type NextLesson } from './Summary'
 import './Drill.css'
@@ -27,14 +30,12 @@ const resultTitles: Partial<Record<DrillState['step'], string>> = {
   missed: 'कोई बात नहीं, आगे बढ़ते हैं',
 }
 
-const SLOW = 0.7
-
 type Playable = Pick<HTMLAudioElement, 'playbackRate' | 'currentTime' | 'play'>
 
 export function playFromStart(audio: Playable, speed: number) {
   audio.playbackRate = speed
   audio.currentTime = 0
-  // A refused play() needs no message: the line is on screen and the button stays.
+  // A refused play() needs no message: the text and the play button are still there.
   audio.play().catch(() => {})
 }
 
@@ -130,6 +131,15 @@ export function Drill({ lesson, nextLesson }: DrillProps) {
   const answered = step === 'passed' || step === 'missed'
   const [player] = useState(createPlayer)
   const passenger = useAudio(turn.audio, player)
+  const [level, setLevel] = useState<Level>('beginner')
+
+  // The page is built for a beginner, so the saved level is read after it loads.
+  useEffect(() => setLevel(readLevel()), [])
+
+  function changeLevel(level: Level) {
+    setLevel(level)
+    saveLevel(level)
+  }
 
   function next() {
     player.stop()
@@ -159,33 +169,20 @@ export function Drill({ lesson, nextLesson }: DrillProps) {
 
   return (
     <section className="drill">
-      <p className="drill-progress">
-        सवाल {state.turn + 1} / {lesson.turns.length}
-      </p>
-
-      <div className="drill-passenger">
-        <p>सवारी कहती है</p>
-        <p className="drill-marathi" lang="mr">
-          {turn.line}
+      <div className="level-top">
+        <p className="drill-progress">
+          सवाल {state.turn + 1} / {lesson.turns.length}
         </p>
-        {passenger.available && (
-          <div className="drill-listen">
-            <button type="button" onClick={() => passenger.play()}>
-              ▶ सुनें
-            </button>
-            <button type="button" onClick={() => passenger.play(SLOW)}>
-              धीरे सुनें
-            </button>
-          </div>
-        )}
+        <LevelSwitch level={level} onChange={changeLevel} />
       </div>
 
-      {!answered && (
-        <details key={turn.id} className="drill-hint">
-          <summary>हिंदी में मदद</summary>
-          <p>{turn.hintHi}</p>
-        </details>
-      )}
+      <Passenger
+        key={turn.id}
+        turn={turn}
+        level={level}
+        answered={answered}
+        audio={passenger}
+      />
 
       <div className="drill-result" role="status">
         {step === 'checking' && <p>जवाब जाँच रहे हैं…</p>}

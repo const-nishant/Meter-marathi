@@ -1,4 +1,5 @@
 ---
+import AppHead from '../../components/AppHead.astro'
 import { Drill } from '../../components/Drill'
 import { drillPages } from '../../lib/lessons'
 
@@ -13,9 +14,7 @@ const nextLesson = next && { label: next.label, href: next.href }
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#f7b500" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="icon" href="/favicon.ico" />
+    <AppHead />
     <title>{label}: मीटर मराठी</title>
   </head>
   <body>

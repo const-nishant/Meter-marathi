@@ -1,4 +1,6 @@
 ---
+import AppHead from '../components/AppHead.astro'
+import InstallApp from '../components/InstallApp.astro'
 import { lessons } from '../lib/lessons'
 
 const steps = [
@@ -29,13 +31,11 @@ const steps = [
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#f7b500" />
     <meta
       name="description"
       content="ऑटो चालकों के लिए 3 मिनट का मराठी बोलने का अभ्यास, हिंदी में सुधार के साथ।"
     />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="icon" href="/favicon.ico" />
+    <AppHead />
     <title>मीटर मराठी: ऑटो चालकों के लिए मराठी</title>
   </head>
   <body>
@@ -86,6 +86,7 @@ const steps = [
         }
       </ul>
     </main>
+    <InstallApp />
   </body>
 </html>
 

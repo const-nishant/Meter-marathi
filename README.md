@@ -2,8 +2,10 @@
 
 A 3-minute spoken Marathi drill for auto drivers, with corrections in Hindi.
 
-**[Try the demo](https://meter-marathi.const-nishant.workers.dev)** on a phone
-or computer with a microphone. No sign-up.
+**Live: https://meter-marathi.const-nishant.workers.dev**
+
+Open it on a phone or computer with a microphone. No sign-up.
+[Results so far](https://meter-marathi.const-nishant.workers.dev/api/results).
 
 | Home | Drill |
 | --- | --- |
@@ -13,6 +15,15 @@ or computer with a microphone. No sign-up.
 
 Many auto drivers in Maharashtra speak Hindi and need everyday Marathi with
 passengers. Meter Marathi lets them practise by speaking, not reading lessons.
+
+## What you can do
+
+- **Lessons:** short rides where you answer the passenger aloud.
+- **Weak phrases:** lines that were not right the first time come back to practise.
+- **Two levels:** the hard one hides the passenger's text and changes how fast
+  they speak.
+- **Install:** where the browser allows it, add the app to the home screen.
+- **Wrong verdict?** A button under each drill verdict reports it.
 
 ## Try it in one minute
 

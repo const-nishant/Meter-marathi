@@ -25,7 +25,11 @@ function saveLines(lessonId: string, lines: Progress[string]) {
 export function saveProgress(lesson: Lesson, results: LineResult[]) {
   saveLines(
     lesson.id,
-    Object.fromEntries(lesson.turns.map(({ id }, i) => [id, results[i].outcome])),
+    // A surprise run asks one line, so what was saved for the others stays.
+    {
+      ...readProgress()[lesson.id],
+      ...Object.fromEntries(lesson.turns.map(({ id }, i) => [id, results[i].outcome])),
+    },
   )
 }
 

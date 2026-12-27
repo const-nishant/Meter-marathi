@@ -8,8 +8,8 @@ it('has a destination lesson', () => {
   expect(Object.keys(files)).toContain('./destination.json')
 })
 
-it('has five lessons', () => {
-  expect(Object.keys(files)).toHaveLength(5)
+it('has six lessons', () => {
+  expect(Object.keys(files)).toHaveLength(6)
 })
 
 describe.each(Object.entries(files))('%s', (path, lesson) => {

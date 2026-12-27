@@ -7,6 +7,7 @@ const labels: Record<string, string> = {
   payment: 'पैसे लेना और यूपीआई',
   cng: 'पहले सीएनजी भरवाना है',
   help: 'सवारी की मदद करना',
+  surprise: 'अचानक सवाल',
 }
 
 const order = Object.keys(labels)

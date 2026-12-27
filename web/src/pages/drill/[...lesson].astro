@@ -1,6 +1,7 @@
 ---
 import AppHead from '../../components/AppHead.astro'
 import { Drill } from '../../components/Drill'
+import { Surprise } from '../../components/Surprise'
 import { drillPages } from '../../lib/lessons'
 
 export const getStaticPaths = drillPages
@@ -22,7 +23,16 @@ const nextLesson = next && { label: next.label, href: next.href }
       <h1 lang="mr">{lesson.title}</h1>
     </header>
     <main>
-      <Drill lesson={lesson} nextLesson={nextLesson} client:load />
+      {
+        lesson.id === 'surprise' ? (
+          // The line is picked on the phone, so each visit can differ.
+          <Surprise lesson={lesson} client:only="react">
+            <p slot="fallback">लोड हो रहा है…</p>
+          </Surprise>
+        ) : (
+          <Drill lesson={lesson} nextLesson={nextLesson} client:load />
+        )
+      }
     </main>
   </body>
 </html>

@@ -63,6 +63,15 @@ describe('saved progress', () => {
   })
 })
 
+describe('a run with only some of a lesson', () => {
+  it('keeps what was saved for the other lines', () => {
+    mockStorage(JSON.stringify({ destination: { t2: 'missed' } }))
+    saveProgress({ ...lesson, turns: [lesson.turns[0]] }, [results[0]])
+
+    expect(readProgress()).toEqual({ destination: { t1: 'missed', t2: 'missed' } })
+  })
+})
+
 describe('a phrase said right in practice', () => {
   it('is saved as right, and nothing else changes', () => {
     mockStorage(JSON.stringify({ route: { t1: 'retry' }, destination: saved }))

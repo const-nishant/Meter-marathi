@@ -1,4 +1,5 @@
 import type { Turn, TurnResponse } from '../shared/types'
+import { politeTip } from './politeness.ts'
 
 const CHAT_URL = 'https://api.sarvam.ai/v2/chat/completions'
 const TIMEOUT_MS = 8_000
@@ -90,7 +91,12 @@ export async function judge(
     if (!res.ok) return retry(NOT_JUDGED_HI)
 
     const data = (await res.json()) as { choices: { message: { content: string } }[] }
-    return parse(data.choices[0].message.content, turn.examples[0]) ?? retry(NOT_JUDGED_HI)
+    const judged = parse(data.choices[0].message.content, turn.examples[0])
+    if (!judged) return retry(NOT_JUDGED_HI)
+
+    // A retry already says what to fix, so the tip about tone waits for a pass.
+    const tip = judged.verdict === 'pass' ? politeTip(transcript) : null
+    return tip ? { ...judged, feedbackHi: `${judged.feedbackHi} ${tip}` } : judged
   } catch {
     return retry(NOT_JUDGED_HI)
   }

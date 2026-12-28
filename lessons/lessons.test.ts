@@ -8,8 +8,16 @@ it('has a destination lesson', () => {
   expect(Object.keys(files)).toContain('./destination.json')
 })
 
-it('has six lessons', () => {
-  expect(Object.keys(files)).toHaveLength(6)
+it('has seven lessons', () => {
+  expect(Object.keys(files)).toHaveLength(7)
+})
+
+// First-person verbs that show the speaker is a man or a woman, such as घेतो and घेते.
+it('gives bargaining replies that any driver can say', () => {
+  const replies = files['./bargaining.json']?.turns.flatMap((turn) => turn.examples) ?? []
+
+  expect(replies.length).toBeGreaterThan(0)
+  for (const reply of replies) expect(reply).not.toMatch(/(तो|ते|तोय|तेय)(?![\p{L}\p{M}])/u)
 })
 
 describe.each(Object.entries(files))('%s', (path, lesson) => {

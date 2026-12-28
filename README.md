@@ -36,9 +36,9 @@ passengers. Meter Marathi lets them practise by speaking, not reading lessons.
 If a reply does not work, you get one retry and a phrase to say, and the tip is
 read out in Hindi. At the end you see which lines to practise again.
 
-There are six lessons, chosen on the home page: destination, route, payment,
-CNG, helping a passenger and a surprise question, which asks one line picked at
-random.
+There are seven lessons, chosen on the home page: destination, route, payment,
+CNG, helping a passenger, bargaining over the fare and a surprise question,
+which asks one line picked at random.
 
 ## How it works
 
@@ -66,7 +66,7 @@ Transcript, verdict, Hindi tip, its audio and a phrase to say
 
 ## Status
 
-Working: six lessons judged live, the passenger's voice, spoken Hindi tips, a
+Working: seven lessons judged live, the passenger's voice, spoken Hindi tips, a
 summary screen and a results page.
 
 The Marathi lines have not yet been checked by a fluent speaker.

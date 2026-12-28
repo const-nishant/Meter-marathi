@@ -1,0 +1,63 @@
+---
+import AppHead from '../components/AppHead.astro'
+import { ReadBoard } from '../components/ReadBoard'
+---
+
+<html lang="hi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <AppHead />
+    <title>बोर्ड पढ़ें: मीटर मराठी</title>
+  </head>
+  <body>
+    <header>
+      <h1>बोर्ड पढ़ें</h1>
+    </header>
+    <main>
+      <p>मराठी बोर्ड की फ़ोटो लें। हिंदी में मतलब मिलेगा।</p>
+      <ReadBoard client:load />
+      <p class="privacy">
+        फ़ोटो पढ़ने के लिए Sarvam AI को भेजी जाती है। हम फ़ोटो सेव नहीं करते, लेकिन Sarvam AI इसे 45 दिन तक रख सकता है। लोगों के चेहरे या गाड़ी
+        का नंबर न लें।
+      </p>
+      <p><a href="/">होम पेज</a></p>
+    </main>
+  </body>
+</html>
+
+<style>
+  body {
+    margin: 0;
+    background: #fff;
+    color: #1a1a1a;
+    font-family: system-ui, 'Noto Sans Devanagari', 'Nirmala UI', sans-serif;
+    font-size: 1.125rem;
+    line-height: 1.5;
+  }
+
+  header {
+    background: #f7b500;
+  }
+
+  h1,
+  main {
+    max-width: 30rem;
+    margin: 0 auto;
+    padding: 1.25rem;
+  }
+
+  h1 {
+    padding-block: 0.75rem;
+    font-size: 1.5rem;
+  }
+
+  a {
+    color: inherit;
+  }
+
+  .privacy {
+    color: #444;
+    font-size: 1rem;
+  }
+</style>

@@ -1,0 +1,66 @@
+.read {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.read-pick,
+.read-result button {
+  display: grid;
+  place-items: center;
+  min-height: 3.5rem;
+  border: 2px solid #1a1a1a;
+  border-radius: 0.75rem;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.read-pick {
+  background: #f7b500;
+}
+
+.read-pick[aria-disabled='true'] {
+  opacity: 0.6;
+}
+
+/* The input stays reachable by keyboard; the label is what is seen. */
+.read-pick input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.read-pick:focus-within,
+.read-result button:focus-visible {
+  outline: 4px solid #1a1a1a;
+  outline-offset: 4px;
+}
+
+.read-result {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.read-result p {
+  margin: 0;
+  white-space: pre-line;
+}
+
+.read-result button {
+  background: #fff;
+  color: inherit;
+}
+
+.read-marathi {
+  padding: 0.75rem 1rem;
+  border-radius: 1rem;
+  background: #f0f0f0;
+  font-size: 1.5rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.read-error {
+  color: #b00020;
+}

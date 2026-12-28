@@ -23,3 +23,9 @@ export interface Lesson {
   title: string
   turns: Turn[]
 }
+
+export interface ReadResponse {
+  marathi: string
+  hindi: string | null
+  audio: string | null
+}

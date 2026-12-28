@@ -1,13 +1,14 @@
-import { Hono, type MiddlewareHandler } from 'hono'
+import { Hono, type Context, type MiddlewareHandler } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
-import type { ApiError, TurnResponse } from '../shared/types'
+import type { ApiError, SayResponse, TurnResponse } from '../shared/types'
 import { logAttempt } from './attempts'
 import { judge } from './judge'
 import { findTurn } from './lessons'
 import { saveReport } from './report'
 import { resultsPage } from './results'
 import { SarvamError, transcribe } from './sarvam'
-import { speakHindi } from './tts'
+import { toMarathi } from './translate'
+import { speakHindi, speakMarathi } from './tts'
 
 const MAX_AUDIO_BYTES = 1024 * 1024
 
@@ -35,12 +36,28 @@ const rateLimit = (name = ''): MiddlewareHandler<Env> => async (c, next) => {
   await next()
 }
 
-// Every turn costs Sarvam credits.
+// Every turn and every sentence asked for costs Sarvam credits.
 app.use('/api/turn', rateLimit())
+app.use('/api/say', rateLimit('say:'))
 app.use('/api/report', rateLimit('report:'))
 app.use('/api/results', rateLimit('results:'))
 app.use('/api/report', bodyLimit({ maxSize: 1024, onError: (c) => c.json(TOO_LARGE_REPORT, 413) }))
 app.use('/api/turn', bodyLimit({ maxSize: MAX_BODY_BYTES, onError: (c) => c.json(TOO_LARGE, 413) }))
+
+app.use('/api/say', bodyLimit({ maxSize: MAX_BODY_BYTES, onError: (c) => c.json(TOO_LARGE, 413) }))
+
+const sttError = (c: Context<Env>, error: unknown) => {
+  if (!(error instanceof SarvamError)) throw error
+  return error.reason === 'timeout'
+    ? c.json<ApiError>(
+        { error: { code: 'stt_timeout', message: 'Transcription timed out' } },
+        504,
+      )
+    : c.json<ApiError>(
+        { error: { code: 'stt_failed', message: 'Could not transcribe the audio' } },
+        502,
+      )
+}
 
 app.get('/api/health', (c) => c.json({ ok: true }))
 
@@ -84,16 +101,7 @@ app.post('/api/turn', async (c) => {
   try {
     transcript = await transcribe(audio, c.env.SARVAM_API_KEY)
   } catch (error) {
-    if (!(error instanceof SarvamError)) throw error
-    return error.reason === 'timeout'
-      ? c.json<ApiError>(
-          { error: { code: 'stt_timeout', message: 'Transcription timed out' } },
-          504,
-        )
-      : c.json<ApiError>(
-          { error: { code: 'stt_failed', message: 'Could not transcribe the audio' } },
-          502,
-        )
+    return sttError(c, error)
   }
 
   const { verdict, feedbackHi, sayThis } = await judge(turn, transcript, c.env.SARVAM_API_KEY)
@@ -114,6 +122,41 @@ app.post('/api/turn', async (c) => {
     sayThis,
     feedbackAudio,
   })
+})
+
+// "How do I say this?": Hindi speech in, spoken Marathi out. Nothing is saved.
+app.post('/api/say', async (c) => {
+  const audio = (await c.req.parseBody().catch(() => null))?.audio
+  if (!(audio instanceof File)) {
+    return c.json<ApiError>(
+      { error: { code: 'bad_request', message: 'Missing or invalid field' } },
+      400,
+    )
+  }
+  if (audio.size > MAX_AUDIO_BYTES) {
+    return c.json(TOO_LARGE, 413)
+  }
+
+  let heard: string
+  try {
+    heard = await transcribe(audio, c.env.SARVAM_API_KEY, undefined, 'hi-IN')
+  } catch (error) {
+    return sttError(c, error)
+  }
+  if (!heard.trim()) {
+    return c.json<ApiError>({ error: { code: 'not_heard', message: 'Nothing was heard' } }, 422)
+  }
+
+  const marathi = await toMarathi(heard, c.env.SARVAM_API_KEY)
+  if (!marathi) {
+    return c.json<ApiError>(
+      { error: { code: 'translate_failed', message: 'Could not translate' } },
+      502,
+    )
+  }
+
+  const spoken = await speakMarathi(marathi, c.env.SARVAM_API_KEY)
+  return c.json<SayResponse>({ heard, marathi, audio: spoken })
 })
 
 app.notFound((c) =>

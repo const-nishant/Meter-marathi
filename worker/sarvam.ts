@@ -11,12 +11,13 @@ export async function transcribe(
   audio: File,
   apiKey: string,
   timeoutMs = TIMEOUT_MS,
+  language: 'mr-IN' | 'hi-IN' = 'mr-IN',
 ): Promise<string> {
   const body = new FormData()
   body.append('file', audio)
   body.append('model', 'saaras:v4')
   body.append('mode', 'transcribe')
-  body.append('language_code', 'mr-IN')
+  body.append('language_code', language)
 
   try {
     const res = await fetch(STT_URL, {

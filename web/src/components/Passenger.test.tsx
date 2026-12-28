@@ -17,7 +17,7 @@ const passenger = (level: Level, { answered = false, available = true } = {}) =>
       level={level}
       mood={hurry}
       answered={answered}
-      audio={{ available, play: () => {} }}
+      audio={{ available, play: () => {}, element: { current: null } }}
     />,
   )
 

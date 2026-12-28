@@ -9,6 +9,7 @@ import { MicButton } from './MicButton'
 import { Passenger } from './Passenger'
 import { ReportButton } from './ReportButton'
 import { Summary, type NextLesson } from './Summary'
+import { TrafficSwitch, useTraffic } from './TrafficSwitch'
 import './Drill.css'
 
 const TOO_SLOW = 'जवाब जाँचने में बहुत समय लगा। फिर से बोलें।'
@@ -57,7 +58,7 @@ export function createPlayer() {
   }
 }
 
-type Player = ReturnType<typeof createPlayer>
+export type Player = ReturnType<typeof createPlayer>
 
 export function useAudio(src: string | null, player: Player) {
   const audio = useRef<HTMLAudioElement | null>(null)
@@ -75,6 +76,7 @@ export function useAudio(src: string | null, player: Player) {
   }, [src])
 
   return {
+    element: audio,
     available: src !== null && missing !== src,
     play: (speed = 1) => {
       if (audio.current) player.play(audio.current, speed)
@@ -131,7 +133,8 @@ export function Drill({ lesson, nextLesson }: DrillProps) {
   const turn = lesson.turns[state.turn]
   const answered = step === 'passed' || step === 'missed'
   const [player] = useState(createPlayer)
-  const passenger = useAudio(turn.audio, player)
+  const traffic = useTraffic(player)
+  const passenger = useAudio(turn.audio, traffic.player)
   const [level, setLevel] = useState<Level>('beginner')
   const [mood, setMood] = useState<Mood | null>(null)
 
@@ -195,7 +198,9 @@ export function Drill({ lesson, nextLesson }: DrillProps) {
         mood={mood}
         answered={answered}
         audio={passenger}
-      />
+      >
+        {traffic.supported && <TrafficSwitch on={traffic.on} onChange={traffic.change} />}
+      </Passenger>
 
       <div className="drill-result" role="status">
         {step === 'checking' && <p>जवाब जाँच रहे हैं…</p>}

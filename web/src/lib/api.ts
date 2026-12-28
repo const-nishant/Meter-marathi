@@ -1,4 +1,4 @@
-import type { ApiError, TurnResponse } from '../../../shared/types'
+import type { ApiError, SayResponse, TurnResponse } from '../../../shared/types'
 import { getDeviceId } from './device'
 
 // Long enough for a slow upload, short enough that the driver is never stuck waiting.
@@ -47,9 +47,18 @@ async function post<T extends object>(url: string, init: RequestInit): Promise<T
   return data
 }
 
-export function sendTurn(turn: TurnRequest): Promise<TurnResponse> {
+function withAudio(audio: Blob) {
   const body = new FormData()
-  body.append('audio', turn.audio, turn.audio.type === 'audio/mp4' ? 'reply.mp4' : 'reply.webm')
+  body.append('audio', audio, audio.type === 'audio/mp4' ? 'reply.mp4' : 'reply.webm')
+  return body
+}
+
+export function sendSay(audio: Blob): Promise<SayResponse> {
+  return post('/api/say', { body: withAudio(audio) })
+}
+
+export function sendTurn(turn: TurnRequest): Promise<TurnResponse> {
+  const body = withAudio(turn.audio)
   body.append('lessonId', turn.lessonId)
   body.append('turnId', turn.turnId)
   body.append('attempt', String(turn.attempt))

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { sendReport, sendTurn } from './api'
+import { sendReport, sendSay, sendTurn } from './api'
 
 const reply = {
   transcript: 'हो, बसा',
@@ -96,6 +96,28 @@ describe('sendTurn', () => {
     mockApi(respond)
 
     await expect(sendTurn({ ...turn, audio: new Blob(['x']) })).rejects.toMatchObject({ code })
+  })
+})
+
+describe('sendSay', () => {
+  it('sends the recording, without the device id', async () => {
+    vi.stubGlobal('localStorage', { getItem: () => id })
+    const said = { heard: 'मीटर से चलेंगे।', marathi: 'मीटरने जाऊया.', audio: null }
+    const fetchMock = mockApi(() => Response.json(said))
+
+    expect(await sendSay(new Blob(['sound'], { type: 'audio/mp4' }))).toEqual(said)
+
+    const [url, init] = fetchMock.mock.calls[0]
+    const form = init.body as FormData
+    expect(url).toBe('/api/say')
+    expect([...form.keys()]).toEqual(['audio'])
+    expect((form.get('audio') as File).name).toBe('reply.mp4')
+  })
+
+  it('fails with the API error code', async () => {
+    mockApi(() => Response.json({ error: { code: 'not_heard', message: 'x' } }, { status: 422 }))
+
+    await expect(sendSay(new Blob(['x']))).rejects.toMatchObject({ code: 'not_heard' })
   })
 })
 

@@ -1,0 +1,67 @@
+---
+import AppHead from '../components/AppHead.astro'
+import { Say } from '../components/Say'
+---
+
+<html lang="hi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <AppHead />
+    <title>मराठी में कैसे बोलें: मीटर मराठी</title>
+  </head>
+  <body>
+    <header>
+      <h1>मराठी में कैसे बोलें?</h1>
+    </header>
+    <main>
+      <p>जो कहना है, हिंदी में बोलें। जैसे: “मीटर से चलेंगे।”</p>
+      <Say client:load />
+      <p class="privacy">
+        आपकी आवाज़ समझने के लिए Sarvam AI को भेजी जाती है। हम आवाज़ या वाक्य सेव नहीं करते। मराठी वाक्य
+        में गलती हो सकती है।
+      </p>
+      <p><a href="/">होम पेज</a></p>
+    </main>
+  </body>
+</html>
+
+<style>
+  body {
+    margin: 0;
+    background: #fff;
+    color: #1a1a1a;
+    font-family: system-ui, 'Noto Sans Devanagari', 'Nirmala UI', sans-serif;
+    font-size: 1.125rem;
+    line-height: 1.5;
+  }
+
+  header {
+    background: #f7b500;
+  }
+
+  h1,
+  main {
+    max-width: 30rem;
+    margin: 0 auto;
+    padding: 1.25rem;
+  }
+
+  h1 {
+    padding-block: 0.75rem;
+    font-size: 1.5rem;
+  }
+
+  main > p:first-child {
+    margin-top: 0;
+  }
+
+  a {
+    color: inherit;
+  }
+
+  .privacy {
+    color: #444;
+    font-size: 1rem;
+  }
+</style>

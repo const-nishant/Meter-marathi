@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { topics, type Topic } from '../lib/quiz'
 import { createPlayer, useAudio, type Player } from './Drill'
+import { link, t } from '../lib/i18n'
 import './Extras.css'
 
 export interface QuizLine {
@@ -17,7 +18,7 @@ export function QuizAnswer({ item, picked }: { item: QuizLine; picked: string })
 
   return (
     <div className={picked === item.topic ? 'answer right' : 'answer wrong'}>
-      <h2>{picked === item.topic ? '✓ सही' : `${right.icon} ${right.label} की बात थी`}</h2>
+      <h2>{picked === item.topic ? t('✓ सही') : `${right.icon} ${t('{topic} की बात थी', { topic: t(right.label) })}`}</h2>
       <p lang="mr">{item.line}</p>
     </div>
   )
@@ -28,7 +29,7 @@ function Listen({ src, player }: { src: string; player: Player }) {
 
   return (
     <button type="button" className="big main" onClick={() => audio.play()}>
-      ▶ सुनें
+      {t('▶ सुनें')}
     </button>
   )
 }
@@ -43,10 +44,10 @@ export function Quiz({ items }: { items: QuizLine[] }) {
     return (
       <div role="status">
         <h2>
-          {items.length} में से {score(items, picked)} सही
+          {t('{total} में से {right} सही', { total: items.length, right: score(items, picked) })}
         </h2>
-        <a className="big main" href="/quiz/">
-          फिर से खेलें
+        <a className="big main" href={link('/quiz/')}>
+          {t('फिर से खेलें')}
         </a>
       </div>
     )
@@ -57,7 +58,7 @@ export function Quiz({ items }: { items: QuizLine[] }) {
   return (
     <>
       <p>
-        सवाल {at + 1} / {items.length}
+        {t('सवाल')} {at + 1} / {items.length}
       </p>
       <Listen key={item.audio} src={item.audio} player={player} />
       <div className="topics">
@@ -69,14 +70,14 @@ export function Quiz({ items }: { items: QuizLine[] }) {
             disabled={answer !== undefined}
             onClick={() => setPicked([...picked, id as Topic])}
           >
-            <span aria-hidden="true">{icon}</span> {label}
+            <span aria-hidden="true">{icon}</span> {t(label)}
           </button>
         ))}
       </div>
       <div role="status">{answer && <QuizAnswer item={item} picked={answer} />}</div>
       {answer && (
         <button type="button" className="big" onClick={() => setAt(at + 1)}>
-          आगे बढ़ें
+          {t('आगे बढ़ें')}
         </button>
       )}
     </>

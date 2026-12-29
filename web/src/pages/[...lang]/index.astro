@@ -1,9 +1,12 @@
 ---
-import AppHead from '../components/AppHead.astro'
-import DailyWord from '../components/DailyWord.astro'
-import InstallApp from '../components/InstallApp.astro'
-import MoreLinks from '../components/MoreLinks.astro'
-import { lessons } from '../lib/lessons'
+import AppHead from '../../components/AppHead.astro'
+import DailyWord from '../../components/DailyWord.astro'
+import InstallApp from '../../components/InstallApp.astro'
+import MoreLinks from '../../components/MoreLinks.astro'
+import { lessons } from '../../lib/lessons'
+import { everyLanguage } from '../../lib/local'
+
+export const getStaticPaths = everyLanguage
 
 const steps = [
   {
@@ -44,6 +47,7 @@ const steps = [
     <header>
       <div class="wrap">
         <h1>मीटर मराठी</h1>
+        <a class="language" href="/language/">🌐 <span lang="en">Language</span></a>
         <p>ऑटो चालकों के लिए मराठी। बोलकर सीखें, सिर्फ़ 3 मिनट में एक अभ्यास।</p>
       </div>
     </header>
@@ -96,9 +100,9 @@ const steps = [
 </html>
 
 <script>
-  import { lessons } from '../lib/lessons'
-  import { weakPhrases } from '../lib/practice'
-  import { readProgress } from '../lib/progress'
+  import { lessons } from '../../lib/lessons'
+  import { weakPhrases } from '../../lib/practice'
+  import { readProgress } from '../../lib/progress'
 
   const link = document.querySelector<HTMLAnchorElement>('.practice')
   const all = lessons.map(({ lesson }) => lesson)
@@ -161,6 +165,13 @@ const steps = [
 
   .driver {
     flex-direction: row-reverse;
+  }
+
+  .language {
+    display: inline-block;
+    padding-block: 0.6rem;
+    color: inherit;
+    font-weight: 700;
   }
 
   .icon {

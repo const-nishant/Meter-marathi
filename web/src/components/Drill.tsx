@@ -1,6 +1,7 @@
 import { useEffect, useReducer, useRef, useState } from 'react'
 import type { Lesson, TurnResponse } from '../../../shared/types'
-import { TurnError, sendTurn, type JudgedTurn } from '../lib/api'
+import { TurnError, sendTurn, type JudgedTurn, type Spoken } from '../lib/api'
+import { fetchSoon } from '../lib/clips'
 import { START, drillReducer, type DrillState } from '../lib/drill'
 import { readLevel, saveLevel, type Level } from '../lib/level'
 import { nextMood, type Mood } from '../lib/moods'
@@ -13,6 +14,7 @@ import { Passenger } from './Passenger'
 import { ReportButton } from './ReportButton'
 import { Summary, type NextLesson } from './Summary'
 import { TrafficSwitch, useTraffic } from './TrafficSwitch'
+import { t } from '../lib/i18n'
 import './Drill.css'
 
 const TOO_SLOW = 'जवाब जाँचने में बहुत समय लगा। फिर से बोलें।'
@@ -27,7 +29,7 @@ const errorTexts: Record<string, string> = {
 }
 
 export function turnErrorText(code: string) {
-  return errorTexts[code] ?? 'कुछ गड़बड़ हुई। फिर से कोशिश करें।'
+  return t(errorTexts[code] ?? 'कुछ गड़बड़ हुई। फिर से कोशिश करें।')
 }
 
 const resultTitles: Partial<Record<DrillState['step'], string>> = {
@@ -47,22 +49,40 @@ export function playFromStart(audio: Playable, speed: number) {
 
 type Clip = Playable & Pick<HTMLAudioElement, 'pause'>
 
-// One player for the passenger and the correction, so they never sound together.
-export function createPlayer() {
-  let current: Clip | null = null
-  const stop = () => current?.pause()
-
-  return {
-    play(audio: Clip, speed = 1) {
-      stop()
-      current = audio
-      playFromStart(audio, speed)
-    },
-    stop,
-  }
+export interface Player {
+  play(audio: Clip, speed?: number): void
+  stop(): void
+  // For a voice that arrives late: it must not talk over the driver or another clip.
+  whenFree(): (audio: Clip) => void
 }
 
-export type Player = ReturnType<typeof createPlayer>
+// One player for the passenger and the correction, so they never sound together.
+export function createPlayer(): Player {
+  let current: Clip | null = null
+  let uses = 0
+
+  function stop() {
+    uses++
+    current?.pause()
+  }
+
+  function play(audio: Clip, speed = 1) {
+    stop()
+    current = audio
+    playFromStart(audio, speed)
+  }
+
+  return {
+    play,
+    stop,
+    whenFree() {
+      const before = uses
+      return (audio: Clip) => {
+        if (uses === before) play(audio)
+      }
+    },
+  }
+}
 
 export function useAudio(src: string | null, player: Player) {
   const audio = useRef<HTMLAudioElement | null>(null)
@@ -88,41 +108,61 @@ export function useAudio(src: string | null, player: Player) {
   }
 }
 
+// Plays a voice once when it arrives, which can be after the text is shown.
+export function useVoice(ready: string | null, later: Spoken<object>['voice'], player: Player) {
+  const [src, setSrc] = useState(ready)
+  const [playIfFree] = useState(player.whenFree)
+  const voice = useAudio(src, player)
+
+  useEffect(() => {
+    let shown = true
+    later?.then((audio) => shown && setSrc(audio))
+    return () => {
+      shown = false
+    }
+  }, [])
+  useEffect(() => {
+    if (voice.element.current) playIfFree(voice.element.current)
+  }, [src])
+
+  return voice
+}
+
 interface ReplyCardProps {
   step: DrillState['step']
-  reply: TurnResponse
+  reply: Spoken<TurnResponse>
   player: Player
   // Without it, the card has no "This was wrong" button.
   judged?: JudgedTurn
   // The driver's own recording, and the clip of the phrase to say.
   recording?: Blob | null
   model?: string | null
+  // What the phrase to say means, in the driver's language.
+  meaning?: string
 }
 
 export function ReplyCard(props: ReplyCardProps) {
-  const { step, reply, player, judged, recording, model = null } = props
-  const correction = useAudio(reply.feedbackAudio, player)
-
-  // Each reply gets a new card, so this plays the correction once when it arrives.
-  useEffect(() => correction.play(), [])
+  const { step, reply, player, judged, recording, model = null, meaning } = props
+  const correction = useVoice(reply.feedbackAudio, reply.voice, player)
 
   return (
     <div className={`drill-reply drill-${step}`}>
-      <h2>{resultTitles[step]}</h2>
+      <h2>{t(resultTitles[step] ?? '')}</h2>
       {reply.transcript && (
         <p>
-          आपने कहा: <span lang="mr">{reply.transcript}</span>
+          {t('आपने कहा:')} <span lang="mr">{reply.transcript}</span>
         </p>
       )}
       {reply.feedbackHi && <p>{reply.feedbackHi}</p>}
       {correction.available && (
         <button type="button" onClick={() => correction.play()}>
-          ▶ हिंदी में सुनें
+          {t('▶ हिंदी में सुनें')}
         </button>
       )}
       {reply.sayThis && (
         <p>
-          ऐसे बोलें: <strong lang="mr">{reply.sayThis}</strong>
+          {t('ऐसे बोलें:')} <strong lang="mr">{reply.sayThis}</strong>
+          {meaning && <small className="drill-meaning">{meaning}</small>}
         </p>
       )}
       {recording && <OwnVoice recording={recording} model={model} player={player} />}
@@ -158,6 +198,11 @@ export function Drill({ lesson, nextLesson, sources }: DrillProps) {
   useEffect(() => {
     if (level === 'confident' && !mood) setMood(nextMood())
   }, [level, mood])
+
+  // The next clip loads while this answer is checked, so it never slows down this one.
+  useEffect(() => {
+    if (step === 'checking') fetchSoon(lesson.turns[state.turn + 1]?.audio)
+  }, [step])
 
   function changeLevel(level: Level) {
     setLevel(level)
@@ -201,7 +246,7 @@ export function Drill({ lesson, nextLesson, sources }: DrillProps) {
     <section className="drill">
       <div className="level-top">
         <p className="drill-progress">
-          सवाल {state.turn + 1} / {lesson.turns.length}
+          {t('सवाल')} {state.turn + 1} / {lesson.turns.length}
         </p>
         <LevelSwitch level={level} onChange={changeLevel} />
       </div>
@@ -218,7 +263,7 @@ export function Drill({ lesson, nextLesson, sources }: DrillProps) {
       </Passenger>
 
       <div className="drill-result" role="status">
-        {step === 'checking' && <p>जवाब जाँच रहे हैं…</p>}
+        {step === 'checking' && <p>{t('जवाब जाँच रहे हैं…')}</p>}
         {error && <p className="drill-error">{turnErrorText(error)}</p>}
         {reply && (
           <ReplyCard
@@ -227,6 +272,7 @@ export function Drill({ lesson, nextLesson, sources }: DrillProps) {
             player={player}
             judged={{ ...source, attempt: state.judgedAttempt }}
             recording={recording}
+            meaning={reply.sayThis === turn.examples[0] ? turn.replyMeaning : undefined}
             model={reply.sayThis === turn.examples[0] ? replyAudio(turn.audio) : null}
           />
         )}
@@ -244,7 +290,7 @@ export function Drill({ lesson, nextLesson, sources }: DrillProps) {
           className={answered ? 'drill-main' : 'drill-skip'}
           onClick={next}
         >
-          आगे बढ़ें
+          {t('आगे बढ़ें')}
         </button>
       )}
     </section>

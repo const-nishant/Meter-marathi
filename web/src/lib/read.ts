@@ -1,4 +1,5 @@
 import { sendRead } from './api'
+import { t } from './i18n'
 import { DAY_USED_UP } from './errors'
 
 const MAX_SIDE = 1600
@@ -38,5 +39,5 @@ const errors: Record<string, string> = {
 }
 
 export function readErrorText(code: string) {
-  return errors[code] ?? 'कुछ गड़बड़ हुई। फिर से कोशिश करें।'
+  return t(errors[code] ?? 'कुछ गड़बड़ हुई। फिर से कोशिश करें।')
 }

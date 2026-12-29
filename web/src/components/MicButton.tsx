@@ -1,6 +1,7 @@
 import type { KeyboardEvent, PointerEvent } from 'react'
 import type { RecorderReason } from '../lib/recorder'
 import { useRecorder, type RecorderState } from '../lib/useRecorder'
+import { htmlLang, t } from '../lib/i18n'
 import './MicButton.css'
 
 const statusText: Record<RecorderState['status'], string> = {
@@ -41,12 +42,12 @@ export function MicButton({ onRecorded, disabled = false }: Props) {
   }
 
   return (
-    <div className="mic" lang="hi">
+    <div className="mic" lang={htmlLang()}>
       <button
         type="button"
         className="mic-button"
         data-status={status}
-        aria-label={statusText.idle}
+        aria-label={t(statusText.idle)}
         disabled={disabled}
         onPointerDown={onPointerDown}
         onPointerUp={release}
@@ -61,7 +62,7 @@ export function MicButton({ onRecorded, disabled = false }: Props) {
         </svg>
       </button>
       <p className="mic-text" role="status">
-        {error ? errorText[error] : statusText[status]}
+        {t(error ? errorText[error] : statusText[status])}
       </p>
     </div>
   )

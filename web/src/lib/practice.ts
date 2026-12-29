@@ -1,4 +1,5 @@
 import type { Lesson, Turn, TurnResponse } from '../../../shared/types'
+import type { Spoken } from './api'
 import type { Progress } from './progress'
 
 export interface Phrase {
@@ -19,13 +20,13 @@ export interface PracticeState {
   phrase: number
   attempt: number
   right: number
-  reply: TurnResponse | null
+  reply: Spoken<TurnResponse> | null
   error: string | null
 }
 
 export type PracticeAction =
   | { type: 'sent' }
-  | { type: 'replied'; reply: TurnResponse }
+  | { type: 'replied'; reply: Spoken<TurnResponse> }
   | { type: 'failed'; code: string }
   | { type: 'next' }
 

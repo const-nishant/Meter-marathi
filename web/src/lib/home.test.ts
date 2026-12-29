@@ -1,8 +1,8 @@
 import { expect, it } from 'vitest'
 import more from '../components/MoreLinks.astro?raw'
 import { REPORT_LABEL } from '../components/ReportButton'
-import page from '../pages/index.astro?raw'
-import screen from '../pages/read.astro?raw'
+import page from '../pages/[...lang]/index.astro?raw'
+import screen from '../pages/[...lang]/read.astro?raw'
 
 it('is a Hindi page with a real title and heading', () => {
   expect(page).toContain('<html lang="hi">')

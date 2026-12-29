@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { speakHindi } from '../worker/tts'
+import { speak } from '../worker/tts'
 
 function stubTts(reply: () => Response) {
   const fetchMock = vi.fn(async (_url: string, _init: RequestInit) => reply())
@@ -12,11 +12,11 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-describe('speakHindi', () => {
+describe('speak', () => {
   it('asks Bulbul for Hindi MP3 and returns it as a data URL', async () => {
     const fetchMock = stubTts(() => Response.json({ audios: ['SUQz'] }))
 
-    expect(await speakHindi('फिर से बोलिए।', 'test-key')).toBe('data:audio/mpeg;base64,SUQz')
+    expect(await speak('फिर से बोलिए।', 'hi', 'test-key')).toBe('data:audio/mpeg;base64,SUQz')
 
     const [url, init] = fetchMock.mock.calls[0]
     expect(url).toBe('https://api.sarvam.ai/text-to-speech')
@@ -44,7 +44,7 @@ describe('speakHindi', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     stubTts(reply)
 
-    expect(await speakHindi('फिर से बोलिए।', 'test-key')).toBeNull()
+    expect(await speak('फिर से बोलिए।', 'hi', 'test-key')).toBeNull()
   })
 
   it('gives up when Bulbul does not answer in time', async () => {
@@ -58,6 +58,6 @@ describe('speakHindi', () => {
         }),
     )
 
-    expect(await speakHindi('फिर से बोलिए।', 'test-key', 5)).toBeNull()
+    expect(await speak('फिर से बोलिए।', 'hi', 'test-key', 5)).toBeNull()
   })
 })

@@ -1,6 +1,9 @@
 ---
-import AppHead from '../components/AppHead.astro'
-import { ReadBoard } from '../components/ReadBoard'
+import AppHead from '../../components/AppHead.astro'
+import { ReadBoard } from '../../components/ReadBoard'
+import { everyLanguage } from '../../lib/local'
+
+export const getStaticPaths = everyLanguage
 ---
 
 <html lang="hi">

@@ -1,4 +1,5 @@
 import type { ApiError, GroupResponse, ReadResponse, SayResponse, TurnResponse } from '../../../shared/types'
+import { currentLang } from './i18n'
 import { getDeviceId } from './device'
 
 // Long enough for a slow upload, short enough that the driver is never stuck waiting.
@@ -28,14 +29,41 @@ export interface Report extends JudgedTurn {
   deviceId: string
 }
 
+// The text of an answer comes first. Its voice, if any, arrives later.
+export type Spoken<T> = T & { voice?: Promise<string | null> }
+
 const timedOut = (cause: unknown) => cause instanceof Error && cause.name === 'TimeoutError'
+
+async function* linesOf(res: Response) {
+  let rest = ''
+  const reader = res.body!.pipeThrough(new TextDecoderStream()).getReader()
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) return
+    const lines = (rest + value).split('\n')
+    rest = lines.pop()!
+    yield* lines
+  }
+}
+
+async function readParts(res: Response) {
+  if (!res.headers.get('content-type')?.includes('ndjson')) return res.json()
+  const lines = linesOf(res)
+  const text = JSON.parse((await lines.next()).value!)
+  const voice = lines
+    .next()
+    .then(({ value }): string | null => JSON.parse(value!).voice)
+    // The text is already on the screen, so a lost voice is not an error.
+    .catch(() => null)
+  return { ...text, voice }
+}
 
 async function post<T extends object>(url: string, init: RequestInit): Promise<T> {
   const signal = AbortSignal.timeout(TIMEOUT_MS)
   const res = await fetch(url, { ...init, method: 'POST', signal }).catch((cause) => {
     throw new TurnError(timedOut(cause) ? 'timeout' : 'network')
   })
-  const data = (await res.json().catch((cause) => {
+  const data = (await readParts(res).catch((cause) => {
     if (timedOut(cause)) throw new TurnError('timeout')
     return null
   })) as T | ApiError | null
@@ -47,17 +75,24 @@ async function post<T extends object>(url: string, init: RequestInit): Promise<T
   return data
 }
 
-function withAudio(audio: Blob) {
+function newForm() {
   const body = new FormData()
+  body.append('stream', '1')
+  if (currentLang() !== 'hi') body.append('lang', currentLang())
+  return body
+}
+
+function withAudio(audio: Blob) {
+  const body = newForm()
   body.append('audio', audio, audio.type === 'audio/mp4' ? 'reply.mp4' : 'reply.webm')
   return body
 }
 
-export function sendSay(audio: Blob): Promise<SayResponse> {
+export function sendSay(audio: Blob): Promise<Spoken<SayResponse>> {
   return post('/api/say', { body: withAudio(audio) })
 }
 
-export function sendTurn(turn: TurnRequest): Promise<TurnResponse> {
+export function sendTurn(turn: TurnRequest): Promise<Spoken<TurnResponse>> {
   const body = withAudio(turn.audio)
   body.append('lessonId', turn.lessonId)
   body.append('turnId', turn.turnId)
@@ -68,8 +103,8 @@ export function sendTurn(turn: TurnRequest): Promise<TurnResponse> {
   return post('/api/turn', { body })
 }
 
-export function sendRead(photo: Blob): Promise<ReadResponse> {
-  const body = new FormData()
+export function sendRead(photo: Blob): Promise<Spoken<ReadResponse>> {
+  const body = newForm()
   body.append('photo', photo, photo.type === 'image/png' ? 'board.png' : 'board.jpg')
   return post('/api/read', { body })
 }

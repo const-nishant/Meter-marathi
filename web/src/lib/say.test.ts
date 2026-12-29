@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import more from '../components/MoreLinks.astro?raw'
-import page from '../pages/say.astro?raw'
+import page from '../pages/[...lang]/say.astro?raw'
 
 it('is a Hindi page with the shared head and a title', () => {
   expect(page).toContain('<html lang="hi">')

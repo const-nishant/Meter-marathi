@@ -1,4 +1,5 @@
 import type { Level } from '../lib/level'
+import { t } from '../lib/i18n'
 import './Level.css'
 
 const choices: [Level, string][] = [
@@ -13,7 +14,7 @@ interface Props {
 
 export function LevelSwitch({ level, onChange }: Props) {
   return (
-    <div className="level" role="group" aria-label="अभ्यास का स्तर">
+    <div className="level" role="group" aria-label={t('अभ्यास का स्तर')}>
       {choices.map(([value, label]) => (
         <button
           key={value}
@@ -21,7 +22,7 @@ export function LevelSwitch({ level, onChange }: Props) {
           aria-pressed={level === value}
           onClick={() => onChange(value)}
         >
-          {label}
+          {t(label)}
         </button>
       ))}
     </div>

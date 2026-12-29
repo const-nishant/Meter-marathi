@@ -1,7 +1,10 @@
 ---
-import AppHead from '../components/AppHead.astro'
-import { QuizRound } from '../components/QuizRound'
-import { lessons } from '../lib/lessons'
+import AppHead from '../../components/AppHead.astro'
+import { QuizRound } from '../../components/QuizRound'
+import { lessons } from '../../lib/lessons'
+import { everyLanguage } from '../../lib/local'
+
+export const getStaticPaths = everyLanguage
 ---
 
 <html lang="hi">

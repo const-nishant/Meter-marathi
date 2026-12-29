@@ -1,12 +1,12 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import head from '../components/AppHead.astro?raw'
-import daily from '../pages/daily.astro?raw'
-import drill from '../pages/drill/[...lesson].astro?raw'
-import home from '../pages/index.astro?raw'
-import phrases from '../pages/phrases.astro?raw'
-import practice from '../pages/practice.astro?raw'
-import read from '../pages/read.astro?raw'
+import daily from '../pages/[...lang]/daily.astro?raw'
+import drill from '../pages/[...lang]/drill/[...lesson].astro?raw'
+import home from '../pages/[...lang]/index.astro?raw'
+import phrases from '../pages/[...lang]/phrases.astro?raw'
+import practice from '../pages/[...lang]/practice.astro?raw'
+import read from '../pages/[...lang]/read.astro?raw'
 
 const file = (path: string) => new URL(`../../public${path}`, import.meta.url)
 const pngSize = (path: string) => {

@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import type { SayResponse } from '../../../shared/types'
-import { TurnError, sendSay } from '../lib/api'
+import { TurnError, sendSay, type Spoken } from '../lib/api'
 import { DAY_USED_UP } from '../lib/errors'
-import { createPlayer, useAudio, type Player } from './Drill'
+import { createPlayer, useVoice, type Player } from './Drill'
 import { MicButton } from './MicButton'
 import { SLOW } from './Passenger'
+import { t } from '../lib/i18n'
 import './Drill.css'
 
 const TOO_SLOW = 'बहुत समय लगा। फिर से बोलें।'
@@ -21,33 +22,30 @@ const errorTexts: Record<string, string> = {
 }
 
 export function sayErrorText(code: string) {
-  return errorTexts[code] ?? 'कुछ गड़बड़ हुई। फिर से कोशिश करें।'
+  return t(errorTexts[code] ?? 'कुछ गड़बड़ हुई। फिर से कोशिश करें।')
 }
 
 interface ResultProps {
-  result: SayResponse
+  result: Spoken<SayResponse>
   player: Player
 }
 
 export function SayResult({ result, player }: ResultProps) {
-  const spoken = useAudio(result.audio, player)
-
-  // Each sentence gets a new card, so this plays it once when it arrives.
-  useEffect(() => spoken.play(), [])
+  const spoken = useVoice(result.audio, result.voice, player)
 
   return (
     <div className="drill-passenger">
-      <p>आपने कहा: {result.heard}</p>
+      <p>{t('आपने कहा:')} {result.heard}</p>
       <p className="drill-marathi" lang="mr">
         {result.marathi}
       </p>
       {spoken.available && (
         <div className="drill-listen">
           <button type="button" onClick={() => spoken.play()}>
-            ▶ सुनें
+            {t('▶ सुनें')}
           </button>
           <button type="button" onClick={() => spoken.play(SLOW)}>
-            धीरे सुनें
+            {t('धीरे सुनें')}
           </button>
         </div>
       )}
@@ -57,7 +55,7 @@ export function SayResult({ result, player }: ResultProps) {
 
 export function Say() {
   const [busy, setBusy] = useState(false)
-  const [result, setResult] = useState<SayResponse | null>(null)
+  const [result, setResult] = useState<Spoken<SayResponse> | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [player] = useState(createPlayer)
 
@@ -81,7 +79,7 @@ export function Say() {
         <MicButton onRecorded={send} disabled={busy} />
       </div>
       <div role="status">
-        {busy && <p>मराठी वाक्य बना रहे हैं…</p>}
+        {busy && <p>{t('मराठी वाक्य बना रहे हैं…')}</p>}
         {error && <p className="drill-error">{sayErrorText(error)}</p>}
         {result && <SayResult result={result} player={player} />}
       </div>

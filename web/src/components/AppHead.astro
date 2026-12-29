@@ -1,3 +1,19 @@
+---
+import { languages } from '../../../shared/languages'
+import { languageRedirect } from '../lib/i18n'
+
+const others = Object.keys(languages).filter((lang) => lang !== 'hi')
+// First in the page, so the wrong language is never drawn.
+const redirect = `try{const to=(${languageRedirect})(localStorage.getItem('lang'),location.pathname,${JSON.stringify(others)});if(to)location.replace(to+location.search+location.hash)}catch{}`
+---
+
+<script is:inline set:html={redirect} />
+<style is:global>
+  /* A long word in some languages is wider than a small phone. */
+  body {
+    overflow-wrap: anywhere;
+  }
+</style>
 <meta name="theme-color" content="#f7b500" />
 <link rel="icon" href="/favicon.ico" sizes="32x32" />
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />

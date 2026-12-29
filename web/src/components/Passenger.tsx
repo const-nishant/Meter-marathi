@@ -4,6 +4,7 @@ import type { Level } from '../lib/level'
 import type { Mood } from '../lib/moods'
 import { useSpokenWord } from '../lib/words'
 import { SpokenLine } from './SpokenLine'
+import { t } from '../lib/i18n'
 import './Level.css'
 
 export const SLOW = 0.7
@@ -42,10 +43,10 @@ export function Passenger({ turn, level, mood, answered, audio, children }: Prop
   return (
     <>
       <div className="drill-passenger">
-        <p>{shownMood?.text ?? 'सवारी कहती है'}</p>
+        <p>{t(shownMood?.text ?? 'सवारी कहती है')}</p>
         {hidden ? (
           <button type="button" className="level-show" onClick={() => setAsked(true)}>
-            लिखा हुआ देखें
+            {t('लिखा हुआ देखें')}
           </button>
         ) : (
           <p ref={text} className="drill-marathi" lang="mr" tabIndex={asked ? -1 : undefined}>
@@ -55,10 +56,10 @@ export function Passenger({ turn, level, mood, answered, audio, children }: Prop
         {audio.available && (
           <div className="drill-listen">
             <button type="button" onClick={() => audio.play(shownMood?.speed)}>
-              ▶ सुनें
+              {t('▶ सुनें')}
             </button>
             <button type="button" onClick={playSlowly}>
-              धीरे सुनें
+              {t('धीरे सुनें')}
             </button>
           </div>
         )}
@@ -67,7 +68,12 @@ export function Passenger({ turn, level, mood, answered, audio, children }: Prop
 
       {level === 'beginner' && !answered && (
         <details className="drill-hint">
-          <summary>हिंदी में मदद</summary>
+          <summary>{t('हिंदी में मदद')}</summary>
+          {turn.meaning && (
+            <p>
+              {t('सवारी ने कहा:')} {turn.meaning}
+            </p>
+          )}
           <p>{turn.hintHi}</p>
         </details>
       )}

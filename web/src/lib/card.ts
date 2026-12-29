@@ -1,4 +1,5 @@
 import type { Lesson } from '../../../shared/types'
+import { t } from './i18n'
 import type { Progress } from './progress'
 
 export interface CardStats {
@@ -24,9 +25,9 @@ export function cardStats(progress: Progress, lessons: Lesson[], days: number): 
 
 export function cardLines({ said, total, lessons, days }: CardStats) {
   return [
-    'मेरी मराठी',
-    `${total} में से ${said} वाक्य सही बोले`,
-    `${lessons} अभ्यास पूरे किए`,
-    ...(days > 0 ? [`लगातार ${days} दिन`] : []),
+    t('मेरी मराठी'),
+    t('{total} में से {said} वाक्य सही बोले', { total, said }),
+    t('{lessons} अभ्यास पूरे किए', { lessons }),
+    ...(days > 0 ? [t('लगातार {days} दिन', { days })] : []),
   ]
 }

@@ -1,10 +1,10 @@
 ---
-import AppHead from '../components/AppHead.astro'
-import { Drill } from '../components/Drill'
-import { lessons } from '../lib/lessons'
-import { fullRide } from '../lib/ride'
+import AppHead from '../../components/AppHead.astro'
+import { Daily } from '../../components/Daily'
+import { lessons } from '../../lib/lessons'
+import { everyLanguage, localLesson } from '../../lib/local'
 
-const { lesson, sources } = fullRide(lessons.map((entry) => entry.lesson))
+export const getStaticPaths = everyLanguage
 ---
 
 <html lang="hi">
@@ -12,14 +12,17 @@ const { lesson, sources } = fullRide(lessons.map((entry) => entry.lesson))
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <AppHead />
-    <title>पूरी सवारी: मीटर मराठी</title>
+    <title>आज का सवाल: मीटर मराठी</title>
   </head>
   <body>
     <header>
-      <h1>पूरी सवारी</h1>
+      <h1>आज का सवाल</h1>
     </header>
     <main>
-      <Drill lesson={lesson} sources={sources} client:load />
+      {/* The date comes from the phone, so there is nothing to show before the script runs. */}
+      <Daily lessons={lessons.map(({ lesson }) => localLesson(lesson))} client:only="react">
+        <p slot="fallback">लोड हो रहा है…</p>
+      </Daily>
     </main>
   </body>
 </html>

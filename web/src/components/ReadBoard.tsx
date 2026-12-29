@@ -1,23 +1,24 @@
 import { useState, type ChangeEvent } from 'react'
 import type { ReadResponse } from '../../../shared/types'
-import { TurnError } from '../lib/api'
+import { TurnError, type Spoken } from '../lib/api'
 import { readErrorText, sendPhoto, shrinkPhoto } from '../lib/read'
-import { createPlayer, useAudio } from './Drill'
+import { createPlayer, useVoice } from './Drill'
+import { t } from '../lib/i18n'
 import './ReadBoard.css'
 
-export function ReadResult({ result }: { result: ReadResponse }) {
+export function ReadResult({ result }: { result: Spoken<ReadResponse> }) {
   const [player] = useState(createPlayer)
-  const spoken = useAudio(result.audio, player)
+  const spoken = useVoice(result.audio, result.voice, player)
 
   return (
     <div className="read-result">
       <p className="read-marathi" lang="mr">
         {result.marathi}
       </p>
-      <p>{result.hindi ?? 'मतलब अभी नहीं मिल पाया।'}</p>
+      <p>{result.hindi ?? t('मतलब अभी नहीं मिल पाया।')}</p>
       {spoken.available && (
         <button type="button" onClick={() => spoken.play()}>
-          ▶ हिंदी में सुनें
+          {t('▶ हिंदी में सुनें')}
         </button>
       )}
     </div>
@@ -26,7 +27,7 @@ export function ReadResult({ result }: { result: ReadResponse }) {
 
 export function ReadBoard() {
   const [busy, setBusy] = useState(false)
-  const [result, setResult] = useState<ReadResponse | null>(null)
+  const [result, setResult] = useState<Spoken<ReadResponse> | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   async function choose(event: ChangeEvent<HTMLInputElement>) {
@@ -51,11 +52,11 @@ export function ReadBoard() {
   return (
     <section className="read">
       <label className="read-pick" aria-disabled={busy}>
-        📷 बोर्ड की फ़ोटो लें
+        {t('📷 बोर्ड की फ़ोटो लें')}
         <input type="file" accept="image/*" capture="environment" onChange={choose} disabled={busy} />
       </label>
       <div role="status">
-        {busy && <p>बोर्ड पढ़ रहे हैं…</p>}
+        {busy && <p>{t('बोर्ड पढ़ रहे हैं…')}</p>}
         {error && <p className="read-error">{readErrorText(error)}</p>}
         {result && <ReadResult result={result} />}
       </div>

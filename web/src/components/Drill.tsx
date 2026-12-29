@@ -1,6 +1,7 @@
 import { useEffect, useReducer, useRef, useState } from 'react'
 import type { Lesson, TurnResponse } from '../../../shared/types'
-import { TurnError, sendTurn, type JudgedTurn } from '../lib/api'
+import { TurnError, sendTurn, type JudgedTurn, type Spoken } from '../lib/api'
+import { fetchSoon } from '../lib/clips'
 import { START, drillReducer, type DrillState } from '../lib/drill'
 import { readLevel, saveLevel, type Level } from '../lib/level'
 import { nextMood, type Mood } from '../lib/moods'
@@ -47,22 +48,40 @@ export function playFromStart(audio: Playable, speed: number) {
 
 type Clip = Playable & Pick<HTMLAudioElement, 'pause'>
 
-// One player for the passenger and the correction, so they never sound together.
-export function createPlayer() {
-  let current: Clip | null = null
-  const stop = () => current?.pause()
-
-  return {
-    play(audio: Clip, speed = 1) {
-      stop()
-      current = audio
-      playFromStart(audio, speed)
-    },
-    stop,
-  }
+export interface Player {
+  play(audio: Clip, speed?: number): void
+  stop(): void
+  // For a voice that arrives late: it must not talk over the driver or another clip.
+  whenFree(): (audio: Clip) => void
 }
 
-export type Player = ReturnType<typeof createPlayer>
+// One player for the passenger and the correction, so they never sound together.
+export function createPlayer(): Player {
+  let current: Clip | null = null
+  let uses = 0
+
+  function stop() {
+    uses++
+    current?.pause()
+  }
+
+  function play(audio: Clip, speed = 1) {
+    stop()
+    current = audio
+    playFromStart(audio, speed)
+  }
+
+  return {
+    play,
+    stop,
+    whenFree() {
+      const before = uses
+      return (audio: Clip) => {
+        if (uses === before) play(audio)
+      }
+    },
+  }
+}
 
 export function useAudio(src: string | null, player: Player) {
   const audio = useRef<HTMLAudioElement | null>(null)
@@ -88,9 +107,29 @@ export function useAudio(src: string | null, player: Player) {
   }
 }
 
+// Plays a voice once when it arrives, which can be after the text is shown.
+export function useVoice(ready: string | null, later: Spoken<object>['voice'], player: Player) {
+  const [src, setSrc] = useState(ready)
+  const [playIfFree] = useState(player.whenFree)
+  const voice = useAudio(src, player)
+
+  useEffect(() => {
+    let shown = true
+    later?.then((audio) => shown && setSrc(audio))
+    return () => {
+      shown = false
+    }
+  }, [])
+  useEffect(() => {
+    if (voice.element.current) playIfFree(voice.element.current)
+  }, [src])
+
+  return voice
+}
+
 interface ReplyCardProps {
   step: DrillState['step']
-  reply: TurnResponse
+  reply: Spoken<TurnResponse>
   player: Player
   // Without it, the card has no "This was wrong" button.
   judged?: JudgedTurn
@@ -101,10 +140,7 @@ interface ReplyCardProps {
 
 export function ReplyCard(props: ReplyCardProps) {
   const { step, reply, player, judged, recording, model = null } = props
-  const correction = useAudio(reply.feedbackAudio, player)
-
-  // Each reply gets a new card, so this plays the correction once when it arrives.
-  useEffect(() => correction.play(), [])
+  const correction = useVoice(reply.feedbackAudio, reply.voice, player)
 
   return (
     <div className={`drill-reply drill-${step}`}>
@@ -158,6 +194,11 @@ export function Drill({ lesson, nextLesson, sources }: DrillProps) {
   useEffect(() => {
     if (level === 'confident' && !mood) setMood(nextMood())
   }, [level, mood])
+
+  // The next clip loads while this answer is checked, so it never slows down this one.
+  useEffect(() => {
+    if (step === 'checking') fetchSoon(lesson.turns[state.turn + 1]?.audio)
+  }, [step])
 
   function changeLevel(level: Level) {
     setLevel(level)

@@ -1,4 +1,5 @@
 import type { TurnResponse } from '../../../shared/types'
+import type { Spoken } from './api'
 
 export interface LineResult {
   outcome: 'first' | 'retry' | 'missed'
@@ -11,14 +12,14 @@ export interface DrillState {
   attempt: number
   // The attempt that the reply is about. After a retry, attempt is already the next one.
   judgedAttempt: number
-  reply: TurnResponse | null
+  reply: Spoken<TurnResponse> | null
   error: string | null
   results: LineResult[]
 }
 
 export type DrillAction =
   | { type: 'sent' }
-  | { type: 'replied'; reply: TurnResponse }
+  | { type: 'replied'; reply: Spoken<TurnResponse> }
   | { type: 'failed'; code: string }
   | { type: 'next'; turnCount: number }
   | { type: 'restart' }

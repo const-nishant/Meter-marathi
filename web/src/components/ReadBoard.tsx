@@ -1,13 +1,13 @@
 import { useState, type ChangeEvent } from 'react'
 import type { ReadResponse } from '../../../shared/types'
-import { TurnError } from '../lib/api'
+import { TurnError, type Spoken } from '../lib/api'
 import { readErrorText, sendPhoto, shrinkPhoto } from '../lib/read'
-import { createPlayer, useAudio } from './Drill'
+import { createPlayer, useVoice } from './Drill'
 import './ReadBoard.css'
 
-export function ReadResult({ result }: { result: ReadResponse }) {
+export function ReadResult({ result }: { result: Spoken<ReadResponse> }) {
   const [player] = useState(createPlayer)
-  const spoken = useAudio(result.audio, player)
+  const spoken = useVoice(result.audio, result.voice, player)
 
   return (
     <div className="read-result">
@@ -26,7 +26,7 @@ export function ReadResult({ result }: { result: ReadResponse }) {
 
 export function ReadBoard() {
   const [busy, setBusy] = useState(false)
-  const [result, setResult] = useState<ReadResponse | null>(null)
+  const [result, setResult] = useState<Spoken<ReadResponse> | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   async function choose(event: ChangeEvent<HTMLInputElement>) {

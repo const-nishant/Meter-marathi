@@ -1,6 +1,7 @@
 import { useEffect, useReducer, useRef, useState } from 'react'
 import type { Lesson } from '../../../shared/types'
 import { TurnError, sendTurn } from '../lib/api'
+import { fetchSoon } from '../lib/clips'
 import { START, practiceReducer, weakPhrases } from '../lib/practice'
 import { readProgress, savePractised } from '../lib/progress'
 import { ReplyCard, createPlayer, turnErrorText, useAudio } from './Drill'
@@ -44,6 +45,10 @@ export function Practice({ lessons }: { lessons: Lesson[] }) {
   const phrase = phrases.at(state.phrase)
   const [player] = useState(createPlayer)
   const passenger = useAudio(phrase?.turn.audio ?? null, player)
+
+  useEffect(() => {
+    if (step === 'checking') fetchSoon(phrases.at(state.phrase + 1)?.turn.audio)
+  }, [step])
 
   if (phrases.length === 0) {
     return (

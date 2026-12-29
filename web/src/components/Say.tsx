@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import type { SayResponse } from '../../../shared/types'
-import { TurnError, sendSay } from '../lib/api'
+import { TurnError, sendSay, type Spoken } from '../lib/api'
 import { DAY_USED_UP } from '../lib/errors'
-import { createPlayer, useAudio, type Player } from './Drill'
+import { createPlayer, useVoice, type Player } from './Drill'
 import { MicButton } from './MicButton'
 import { SLOW } from './Passenger'
 import './Drill.css'
@@ -25,15 +25,12 @@ export function sayErrorText(code: string) {
 }
 
 interface ResultProps {
-  result: SayResponse
+  result: Spoken<SayResponse>
   player: Player
 }
 
 export function SayResult({ result, player }: ResultProps) {
-  const spoken = useAudio(result.audio, player)
-
-  // Each sentence gets a new card, so this plays it once when it arrives.
-  useEffect(() => spoken.play(), [])
+  const spoken = useVoice(result.audio, result.voice, player)
 
   return (
     <div className="drill-passenger">
@@ -57,7 +54,7 @@ export function SayResult({ result, player }: ResultProps) {
 
 export function Say() {
   const [busy, setBusy] = useState(false)
-  const [result, setResult] = useState<SayResponse | null>(null)
+  const [result, setResult] = useState<Spoken<SayResponse> | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [player] = useState(createPlayer)
 

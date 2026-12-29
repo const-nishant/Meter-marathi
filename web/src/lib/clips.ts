@@ -15,3 +15,8 @@ export function playClips(buttons: Iterable<HTMLButtonElement>, audio = new Audi
     if (last && navigator.onLine) last.hidden = true
   })
 }
+
+// Fills the phone's cache while the driver is busy with something else.
+export function fetchSoon(clip: string | undefined) {
+  if (clip) fetch(clip, { priority: 'low' }).catch(() => {})
+}

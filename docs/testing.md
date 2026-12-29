@@ -4,7 +4,7 @@ Only what was run is written here. No driver test has been recorded yet.
 
 ## Automated
 
-`npm test` runs the Vitest tests and type-checks the Worker: 689 tests pass
+`npm test` runs the Vitest tests and type-checks the Worker: 719 tests pass
 (29 December). No test calls Sarvam.
 
 ## Judge against labelled replies
@@ -24,6 +24,9 @@ Run in a headless browser at phone size, with computer-made speech.
 - Local server, 29 December: the full ten-line ride to its summary, a five-question
   quiz, both replay buttons, one help phrase, the progress card's counts,
   favourites and joining a stand group.
+- Built site with made-up API answers, 29 December: every page of the new features
+  at 360 and 320 px wide, a full ride with one retry, saving the progress card as a
+  picture, and slow replay marking each word on all lines of the five newest lessons.
 
 ## Known limits
 
@@ -32,6 +35,7 @@ Run in a headless browser at phone size, with computer-made speech.
 ## Not tested yet
 
 - A real phone with a real voice, camera and street sign.
-- Sharing the progress card.
+- Sharing the progress card through the phone's share menu.
+- The word times of slow replay, by ear. They were read from the sound's picture.
 - A test with drivers.
 - A recorded check of the Marathi by a named fluent speaker.

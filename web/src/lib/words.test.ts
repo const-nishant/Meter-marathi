@@ -25,14 +25,23 @@ describe('word times', () => {
   })
 
   // A lesson added later may come without times. Its lines then play with no highlight.
-  it.each(['destination', 'route', 'payment', 'cng', 'help', 'surprise'])(
-    'covers every line of %s',
-    (id) => {
-      const lesson = lessons.find(({ lesson }) => lesson.id === id)?.lesson
+  it.each([
+    'destination',
+    'route',
+    'payment',
+    'cng',
+    'help',
+    'surprise',
+    'bargaining',
+    'numbers',
+    'time',
+    'trouble',
+    'places',
+  ])('covers every line of %s', (id) => {
+    const lesson = lessons.find(({ lesson }) => lesson.id === id)?.lesson
 
-      expect(lesson?.turns.map(wordStarts)).not.toContain(null)
-    },
-  )
+    expect(lesson?.turns.map(wordStarts)).not.toContain(null)
+  })
 })
 
 describe('wordStarts', () => {

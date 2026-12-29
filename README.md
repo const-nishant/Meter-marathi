@@ -34,8 +34,7 @@ passengers. Meter Marathi lets them practise by speaking, not reading lessons.
 - **Stand group:** drivers who share a code see their total, with no names.
 - **Two levels:** the hard one hides the passenger's text and changes how fast
   they speak.
-- **Slow replay:** marks each word of the passenger's line as it is spoken, in
-  the first six lessons.
+- **Slow replay:** marks each word of the passenger's line as it is spoken.
 - **Traffic noise:** turn it on to practise listening on a busy road.
 - **Polite replies:** a reply that works but sounds too familiar gets a tip.
 - **Install:** where the browser allows it, add the app to the home screen.

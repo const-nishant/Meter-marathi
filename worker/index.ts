@@ -9,7 +9,7 @@ import { resultsPage } from './results'
 import { SarvamError, transcribe } from './sarvam'
 import { toMarathi } from './translate'
 import { speakHindi, speakMarathi } from './tts'
-import { underDailyCap } from './usage'
+import { callerKey, underDailyCap } from './usage'
 
 const MAX_AUDIO_BYTES = 1024 * 1024
 
@@ -31,10 +31,22 @@ type Env = {
     TURN_LIMITER?: RateLimit
     DAILY_TURNS?: number
     DAILY_SAYS?: number
+    CALLER_TURNS?: number
+    CALLER_SAYS?: number
   }
 }
 
 const app = new Hono<Env>()
+
+// Counts this call against the day. False when the caller's share or the total is used up.
+async function withinDay(c: Context<Env>, route: string, total: number, each: number) {
+  const caller = await callerKey(
+    c.req.header('cf-connecting-ip') ?? 'unknown',
+    new Date().toISOString().slice(0, 10),
+    c.env.SARVAM_API_KEY,
+  )
+  return underDailyCap(c.env.DB, route, { total, each }, caller)
+}
 
 // One address cannot send requests without end. Each name is counted on its own.
 const rateLimit = (name = ''): MiddlewareHandler<Env> => async (c, next) => {
@@ -112,7 +124,7 @@ app.post('/api/turn', async (c) => {
   }
 
   // Counted only now, so a request that is refused anyway uses up nothing.
-  if (!(await underDailyCap(c.env.DB, 'turn', c.env.DAILY_TURNS ?? 1000))) {
+  if (!(await withinDay(c, 'turn', c.env.DAILY_TURNS ?? 1000, c.env.CALLER_TURNS ?? 200))) {
     return c.json(DAY_USED_UP, 429)
   }
 
@@ -159,7 +171,7 @@ app.post('/api/say', async (c) => {
     return c.json(TOO_LARGE, 413)
   }
 
-  if (!(await underDailyCap(c.env.DB, 'say', c.env.DAILY_SAYS ?? 300))) {
+  if (!(await withinDay(c, 'say', c.env.DAILY_SAYS ?? 300, c.env.CALLER_SAYS ?? 60))) {
     return c.json(DAY_USED_UP, 429)
   }
 

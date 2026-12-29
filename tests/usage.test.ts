@@ -2,17 +2,18 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import config from '../wrangler.jsonc?raw'
 import migration from '../migrations/0003_usage.sql?raw'
 import app from '../worker/index'
-import { underDailyCap } from '../worker/usage'
+import { callerKey, underDailyCap } from '../worker/usage'
 
-// Counts like the real table: one row per day and route.
+// Counts like the real table: one row per day, route and caller. The total has no caller.
 function fakeDb(start = 0) {
   const counts = new Map<string, number>()
   const attempts: unknown[][] = []
   const prepare = vi.fn((sql: string) => ({
+    run: async () => ({}),
     bind: (...values: unknown[]) => ({
       first: async () => {
-        const key = String(values[0])
-        const count = (counts.get(key) ?? start) + 1
+        const key = `${values[0]}|${values[1]}`
+        const count = (counts.get(key) ?? (values[1] === '' ? start : 0)) + 1
         counts.set(key, count)
         return { count }
       },
@@ -24,6 +25,8 @@ function fakeDb(start = 0) {
   }))
   return { prepare, counts, attempts }
 }
+
+const asD1 = (db: ReturnType<typeof fakeDb>) => db as unknown as D1Database
 
 function stubSarvam(chat = () => Response.json({ choices: [{ message: { content: 'x' } }] })) {
   const fetchMock = vi.fn(async (url: string, _init: RequestInit) => {
@@ -54,11 +57,37 @@ afterEach(() => {
 })
 
 describe('underDailyCap', () => {
-  it('lets calls through up to the limit and no further', async () => {
+  it('lets calls through up to the total and no further', async () => {
     const db = fakeDb()
-    const call = () => underDailyCap(db as unknown as D1Database, 'turn', 2)
+    const call = (caller: string) =>
+      underDailyCap(asD1(db), 'turn', { total: 2, each: 9 }, caller)
 
-    expect([await call(), await call(), await call()]).toEqual([true, true, false])
+    expect([await call('a'), await call('b'), await call('c')]).toEqual([true, true, false])
+  })
+
+  it('stops one caller at its share and leaves the total for the others', async () => {
+    const db = fakeDb()
+    const call = (caller: string) =>
+      underDailyCap(asD1(db), 'turn', { total: 3, each: 2 }, caller)
+
+    expect([await call('a'), await call('a'), await call('a'), await call('a')]).toEqual([
+      true,
+      true,
+      false,
+      false,
+    ])
+    expect(db.counts.get('turn|')).toBe(2)
+    expect(await call('b')).toBe(true)
+  })
+
+  it('clears earlier days when a new total starts', async () => {
+    const db = fakeDb()
+
+    await underDailyCap(asD1(db), 'turn', { total: 9, each: 9 }, 'a')
+
+    expect(db.prepare.mock.calls.map(([sql]) => sql)).toContain(
+      "DELETE FROM usage WHERE day < date('now')",
+    )
   })
 
   it('lets calls through when the count cannot be read', async () => {
@@ -69,20 +98,57 @@ describe('underDailyCap', () => {
       },
     }
 
-    expect(await underDailyCap(broken as unknown as D1Database, 'turn', 1)).toBe(true)
-    expect(await underDailyCap(undefined, 'turn', 1)).toBe(true)
+    expect(await underDailyCap(broken as unknown as D1Database, 'turn', { total: 1, each: 1 }, 'a')).toBe(true)
+    expect(await underDailyCap(undefined, 'turn', { total: 1, each: 1 }, 'a')).toBe(true)
   })
 
-  it('has its table, with no address or device in it', () => {
+  it('has its table, with no address or device column', () => {
     expect(migration).toMatch(/CREATE TABLE usage/)
-    expect(migration).not.toMatch(/ip|device/i)
+    expect(migration).toMatch(/PRIMARY KEY \(day, route, caller\)/)
+    expect(migration).not.toMatch(/\b(ip|address|device_id)\s+TEXT/i)
+  })
+})
+
+describe('callerKey', () => {
+  const key = (ip: string, day = '2026-12-29') => callerKey(ip, day, 'secret')
+
+  it('does not hold the address, and changes every day', async () => {
+    const today = await key('203.0.113.7')
+
+    expect(today).toMatch(/^[0-9a-f]{32}$/)
+    expect(today).toBe(await key('203.0.113.7'))
+    expect(today).not.toBe(await key('203.0.113.8'))
+    expect(today).not.toBe(await key('203.0.113.7', '2026-12-30'))
+    expect(today).not.toBe(await callerKey('203.0.113.7', '2026-12-29', 'another'))
+  })
+
+  it('counts a whole IPv6 network as one caller', async () => {
+    const one = await key('2401:4900:1c5a:9a2b:1111:2222:3333:4444')
+
+    expect(await key('2401:4900:1c5a:9a2b::1')).toBe(one)
+    expect(await key('2401:4900:1c5a:9a2c::1')).not.toBe(one)
+    expect(await key('2001:db8::1')).toBe(await key('2001:0db8:0000:0000:ffff::2'))
   })
 })
 
 describe.each([
-  ['/api/turn', 'DAILY_TURNS'],
-  ['/api/say', 'DAILY_SAYS'],
-])('the daily cap on %s', (path, name) => {
+  ['/api/turn', 'DAILY_TURNS', 'CALLER_TURNS'],
+  ['/api/say', 'DAILY_SAYS', 'CALLER_SAYS'],
+])('the daily cap on %s', (path, name, each) => {
+  it('stops one caller who has used its share', async () => {
+    const fetchMock = stubSarvam()
+    const db = fakeDb()
+    const env = { DB: db, [name]: 9, [each]: 1 }
+
+    await post(path, env)
+    fetchMock.mockClear()
+    const res = await post(path, env)
+
+    expect(res.status).toBe(429)
+    expect(await res.json()).toMatchObject({ error: { code: 'daily_limit' } })
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
   it('stops before calling Sarvam once the day is used up', async () => {
     const fetchMock = stubSarvam()
 
@@ -102,8 +168,9 @@ describe.each([
     expect(db.counts.size).toBe(0)
   })
 
-  it('has a limit set in the Worker config', () => {
+  it('has both limits set in the Worker config', () => {
     expect(config).toMatch(new RegExp(`"${name}": \\d+`))
+    expect(config).toMatch(new RegExp(`"${each}": \\d+`))
   })
 })
 

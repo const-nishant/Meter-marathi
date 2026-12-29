@@ -8,11 +8,11 @@ function fakeDb(run: () => Promise<unknown> = async () => ({})) {
   // Only the attempt log is watched here; the day's usage count is tested on its own.
   const bind = vi.fn((..._values: unknown[]) => ({ run }))
   const prepare = vi.fn((_sql: string) => ({ bind }))
-  const count = { bind: () => ({ first: async () => ({ count: 1 }) }) }
+  const count = { run: async () => ({}), bind: () => ({ first: async () => ({ count: 1 }) }) }
   return {
     prepare,
     bind,
-    d1: { prepare: (sql: string) => (sql.includes('INTO usage') ? count : prepare(sql)) },
+    d1: { prepare: (sql: string) => (sql.includes('usage') ? count : prepare(sql)) },
   }
 }
 

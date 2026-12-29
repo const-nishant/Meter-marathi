@@ -18,8 +18,8 @@ function stubSarvam(
 
 function post(fields: Record<string, string> = {}) {
   const bind = vi.fn((..._values: unknown[]) => ({ run: async () => ({}) }))
-  const count = { bind: () => ({ first: async () => ({ count: 1 }) }) }
-  const prepare = (sql: string) => (sql.includes('INTO usage') ? count : { bind })
+  const count = { run: async () => ({}), bind: () => ({ first: async () => ({ count: 1 }) }) }
+  const prepare = (sql: string) => (sql.includes('usage') ? count : { bind })
   const env = { SARVAM_API_KEY: 'test-key', DB: { prepare } }
   const body = new FormData()
   body.append('audio', new File(['a'], 'reply.webm'))

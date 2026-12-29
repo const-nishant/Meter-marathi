@@ -24,6 +24,12 @@ export interface Lesson {
   turns: Turn[]
 }
 
+export interface ReadResponse {
+  marathi: string
+  hindi: string | null
+  audio: string | null
+}
+
 export interface SayResponse {
   heard: string
   marathi: string

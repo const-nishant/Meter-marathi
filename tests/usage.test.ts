@@ -174,6 +174,39 @@ describe.each([
   })
 })
 
+describe('the daily cap on /api/read', () => {
+  const read = (env: object, type = 'image/jpeg') => {
+    const body = new FormData()
+    body.append('photo', new File(['a'], 'board.jpg', { type }))
+    return app.request('/api/read', { method: 'POST', body }, { SARVAM_API_KEY: 'test-key', ...env })
+  }
+
+  it.each([
+    ['the total is used up', 5, { DAILY_READS: 5 }],
+    ['the caller has used its share', 0, { CALLER_READS: 0 }],
+  ])('stops before calling Sarvam once %s', async (_when, used, limits) => {
+    const fetchMock = stubSarvam()
+
+    const res = await read({ DB: fakeDb(used), ...limits })
+
+    expect(res.status).toBe(429)
+    expect(await res.json()).toMatchObject({ error: { code: 'daily_limit' } })
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('does not count a file that is refused anyway', async () => {
+    const db = fakeDb()
+
+    expect((await read({ DB: db }, 'application/pdf')).status).toBe(400)
+    expect(db.counts.size).toBe(0)
+  })
+
+  it('has both limits set in the Worker config', () => {
+    expect(config).toMatch(/"DAILY_READS": \d+/)
+    expect(config).toMatch(/"CALLER_READS": \d+/)
+  })
+})
+
 describe('the attempt log', () => {
   it('leaves out a reply the judge could not check', async () => {
     stubSarvam(() => new Response('{}', { status: 429 }))

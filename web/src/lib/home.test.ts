@@ -2,6 +2,7 @@ import { expect, it } from 'vitest'
 import more from '../components/MoreLinks.astro?raw'
 import { REPORT_LABEL } from '../components/ReportButton'
 import page from '../pages/index.astro?raw'
+import screen from '../pages/read.astro?raw'
 
 it('is a Hindi page with a real title and heading', () => {
   expect(page).toContain('<html lang="hi">')
@@ -31,6 +32,7 @@ it('links to the daily question and the phrases between the start button and the
   expect(at).toBeLessThan(page.indexOf('lessons.map('))
   expect(more).toContain('href="/daily/"')
   expect(more).toContain('href="/phrases/"')
+  expect(more).toContain('href="/read/"')
 })
 
 it('has the word of the day below the lessons', () => {
@@ -43,6 +45,13 @@ it('says who receives the recording and what is and is not saved', () => {
   expect(privacy).toContain('Sarvam AI')
   expect(privacy).toContain('सेव नहीं करते')
   expect(privacy).toMatch(/रैंडम नंबर.*नतीजा.*सेव करते हैं/)
+})
+
+it('says that a sign photo goes to Sarvam', () => {
+  expect(screen).toMatch(/फ़ोटो.*Sarvam AI/)
+  expect(screen).toContain('हम फ़ोटो सेव नहीं करते')
+  // Sarvam's Document AI keeps uploads for 45 days by default.
+  expect(screen).toMatch(/Sarvam[^<]*45 दिन/)
 })
 
 it('says that a report is saved with the random number', () => {

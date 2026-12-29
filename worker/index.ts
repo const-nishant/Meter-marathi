@@ -1,21 +1,30 @@
 import { Hono, type Context, type MiddlewareHandler } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
-import type { ApiError, SayResponse, TurnResponse } from '../shared/types'
+import type { ApiError, ReadResponse, SayResponse, TurnResponse } from '../shared/types'
 import { logAttempt } from './attempts'
 import { NOT_JUDGED_HI, judge } from './judge'
 import { findTurn } from './lessons'
+import { toHindi } from './meaning'
 import { saveReport } from './report'
 import { resultsPage } from './results'
 import { SarvamError, transcribe } from './sarvam'
 import { toMarathi } from './translate'
 import { speakHindi, speakMarathi } from './tts'
 import { callerKey, underDailyCap } from './usage'
+import { readText } from './vision'
 
 const MAX_AUDIO_BYTES = 1024 * 1024
 
 // Room for the form fields around the largest allowed recording.
 const MAX_BODY_BYTES = MAX_AUDIO_BYTES + 16 * 1024
 const TOO_LARGE: ApiError = { error: { code: 'too_large', message: 'Audio must be 1 MB or less' } }
+
+// The page shrinks a photo before sending it, so this is plenty.
+const MAX_PHOTO_BYTES = 2 * 1024 * 1024
+const PHOTO_TYPES = new Set(['image/jpeg', 'image/png'])
+const TOO_LARGE_PHOTO: ApiError = { error: { code: 'too_large', message: 'Photo must be 2 MB or less' } }
+// Long signs are cut, to keep the translation and speech short.
+const MAX_SIGN_CHARS = 500
 
 const TOO_LARGE_REPORT: ApiError = { error: { code: 'too_large', message: 'Report is too large' } }
 
@@ -33,6 +42,8 @@ type Env = {
     DAILY_SAYS?: number
     CALLER_TURNS?: number
     CALLER_SAYS?: number
+    DAILY_READS?: number
+    CALLER_READS?: number
   }
 }
 
@@ -65,6 +76,7 @@ const rateLimit = (name = ''): MiddlewareHandler<Env> => async (c, next) => {
 // Every turn and every sentence asked for costs Sarvam credits.
 app.use('/api/turn', rateLimit())
 app.use('/api/say', rateLimit('say:'))
+app.use('/api/read', rateLimit('read:'))
 app.use('/api/report', rateLimit('report:'))
 app.use('/api/results', rateLimit('results:'))
 app.use('/api/report', bodyLimit({ maxSize: 1024, onError: (c) => c.json(TOO_LARGE_REPORT, 413) }))
@@ -84,6 +96,11 @@ const sttError = (c: Context<Env>, error: unknown) => {
         502,
       )
 }
+
+app.use(
+  '/api/read',
+  bodyLimit({ maxSize: MAX_PHOTO_BYTES + 16 * 1024, onError: (c) => c.json(TOO_LARGE_PHOTO, 413) }),
+)
 
 app.get('/api/health', (c) => c.json({ ok: true }))
 
@@ -195,6 +212,43 @@ app.post('/api/say', async (c) => {
 
   const spoken = await speakMarathi(marathi, c.env.SARVAM_API_KEY)
   return c.json<SayResponse>({ heard, marathi, audio: spoken })
+})
+
+// "Read the board": a photo of a sign in, what it says in Hindi out. Nothing is saved here.
+app.post('/api/read', async (c) => {
+  const photo = (await c.req.parseBody().catch(() => null))?.photo
+  if (!(photo instanceof File) || !PHOTO_TYPES.has(photo.type)) {
+    return c.json<ApiError>(
+      { error: { code: 'bad_request', message: 'Missing or invalid field' } },
+      400,
+    )
+  }
+  if (photo.size > MAX_PHOTO_BYTES) {
+    return c.json(TOO_LARGE_PHOTO, 413)
+  }
+
+  if (!(await withinDay(c, 'read', c.env.DAILY_READS ?? 200, c.env.CALLER_READS ?? 40))) {
+    return c.json(DAY_USED_UP, 429)
+  }
+
+  const text = await readText(photo, c.env.SARVAM_API_KEY)
+  if (text === null) {
+    return c.json<ApiError>(
+      { error: { code: 'read_failed', message: 'Could not read the photo' } },
+      502,
+    )
+  }
+  const marathi = text.trim().slice(0, MAX_SIGN_CHARS)
+  if (!/\p{Script=Devanagari}/u.test(marathi)) {
+    return c.json<ApiError>(
+      { error: { code: 'no_text', message: 'No Marathi text in the photo' } },
+      422,
+    )
+  }
+
+  const hindi = await toHindi(marathi, c.env.SARVAM_API_KEY)
+  const audio = hindi ? await speakHindi(hindi, c.env.SARVAM_API_KEY) : null
+  return c.json<ReadResponse>({ marathi, hindi, audio })
 })
 
 app.notFound((c) =>

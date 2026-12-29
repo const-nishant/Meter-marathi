@@ -6,6 +6,7 @@ import drill from '../pages/drill/[...lesson].astro?raw'
 import home from '../pages/index.astro?raw'
 import phrases from '../pages/phrases.astro?raw'
 import practice from '../pages/practice.astro?raw'
+import read from '../pages/read.astro?raw'
 
 const file = (path: string) => new URL(`../../public${path}`, import.meta.url)
 const pngSize = (path: string) => {
@@ -64,6 +65,7 @@ describe('page head', () => {
     ['practice', practice],
     ['phrases', phrases],
     ['daily', daily],
+    ['read', read],
   ])('is shared by the %s page', (_name, page) => {
     expect(page).toContain('<AppHead />')
     expect(page).not.toMatch(/rel="icon"|theme-color/)

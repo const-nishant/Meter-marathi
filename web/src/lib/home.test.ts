@@ -61,3 +61,9 @@ it('says that a report is saved with the random number', () => {
   expect(privacy).toContain(`“${REPORT_LABEL}”`)
   expect(report).toMatch(/रैंडम नंबर.*सेव करते हैं/)
 })
+
+it('says that calls are counted under a changed code, not the address', () => {
+  const privacy = page.match(/<p class="privacy">([\s\S]*?)<\/p>/)?.[1]
+
+  expect(privacy).toMatch(/नेटवर्क पते से बना एक बदला हुआ कोड/)
+})

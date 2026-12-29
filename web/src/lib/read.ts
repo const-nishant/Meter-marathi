@@ -1,4 +1,5 @@
 import { sendRead } from './api'
+import { DAY_USED_UP } from './errors'
 
 const MAX_SIDE = 1600
 
@@ -29,6 +30,7 @@ const errors: Record<string, string> = {
   no_text: 'फ़ोटो में मराठी लिखा नहीं मिला। पास से, सीधी फ़ोटो लें।',
   too_large: 'फ़ोटो बहुत बड़ी है। दूसरी फ़ोटो लें।',
   bad_request: 'यह फ़ोटो नहीं पढ़ी जा सकती। दूसरी फ़ोटो लें।',
+  daily_limit: DAY_USED_UP,
   rate_limited: 'बहुत जल्दी-जल्दी कोशिश हुई। एक मिनट रुकें।',
   network: 'इंटरनेट नहीं चल रहा। फिर से कोशिश करें।',
   timeout: 'बहुत समय लगा। फिर से कोशिश करें।',

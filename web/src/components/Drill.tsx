@@ -6,6 +6,7 @@ import { readLevel, saveLevel, type Level } from '../lib/level'
 import { nextMood, type Mood } from '../lib/moods'
 import { LevelSwitch } from './LevelSwitch'
 import { MicButton } from './MicButton'
+import { DAY_USED_UP } from '../lib/errors'
 import { Passenger } from './Passenger'
 import { ReportButton } from './ReportButton'
 import { Summary, type NextLesson } from './Summary'
@@ -19,6 +20,7 @@ const errorTexts: Record<string, string> = {
   stt_timeout: TOO_SLOW,
   stt_failed: 'आवाज़ समझ नहीं आई। फिर से बोलें।',
   too_large: 'जवाब बहुत लंबा था। छोटा जवाब बोलें।',
+  daily_limit: DAY_USED_UP,
   rate_limited: 'अभी बहुत ज़्यादा जवाब आ रहे हैं। एक मिनट रुककर फिर से बोलें।',
 }
 

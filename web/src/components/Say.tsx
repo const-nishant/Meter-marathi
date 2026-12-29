@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { SayResponse } from '../../../shared/types'
 import { TurnError, sendSay } from '../lib/api'
+import { DAY_USED_UP } from '../lib/errors'
 import { createPlayer, useAudio, type Player } from './Drill'
 import { MicButton } from './MicButton'
 import { SLOW } from './Passenger'
@@ -14,6 +15,7 @@ const errorTexts: Record<string, string> = {
   timeout: TOO_SLOW,
   translate_failed: 'मराठी वाक्य नहीं बन पाया। फिर से बोलें।',
   too_large: 'बात बहुत लंबी थी। छोटा वाक्य बोलें।',
+  daily_limit: DAY_USED_UP,
   rate_limited: 'बहुत जल्दी-जल्दी कोशिश हुई। एक मिनट रुककर फिर से बोलें।',
   network: 'इंटरनेट नहीं चल रहा। फिर से कोशिश करें।',
 }

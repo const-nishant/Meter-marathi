@@ -1,3 +1,5 @@
+import { t } from './i18n'
+
 const KEY = 'daily'
 
 // The last day that was done, and how many days in a row that made.
@@ -39,5 +41,5 @@ export function finishDay(day: number): Streak {
 }
 
 export function daysText(days: number) {
-  return days === 1 ? '1 दिन पूरा।' : `लगातार ${days} दिन पूरे।`
+  return days === 1 ? t('1 दिन पूरा।') : t('लगातार {days} दिन पूरे।', { days })
 }

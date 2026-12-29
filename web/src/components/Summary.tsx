@@ -3,6 +3,7 @@ import type { Lesson } from '../../../shared/types'
 import type { LineResult } from '../lib/drill'
 import { saveProgress } from '../lib/progress'
 import { saveRide, type Source } from '../lib/ride'
+import { link, t } from '../lib/i18n'
 import './Practice.css'
 
 export interface NextLesson {
@@ -25,9 +26,9 @@ const outcomes: [LineResult['outcome'], string][] = [
 ]
 
 function praise(right: number, total: number) {
-  if (right === total) return 'शाबाश! सभी जवाब सही रहे।'
-  if (right === 0) return 'अच्छी शुरुआत है! नीचे के वाक्य बोलकर देखें।'
-  return `बढ़िया! ${total} में से ${right} जवाब सही रहे।`
+  if (right === total) return t('शाबाश! सभी जवाब सही रहे।')
+  if (right === 0) return t('अच्छी शुरुआत है! नीचे के वाक्य बोलकर देखें।')
+  return t('बढ़िया! {total} में से {right} जवाब सही रहे।', { total, right })
 }
 
 export function Summary({ lesson, results, nextLesson, sources, onRestart }: Props) {
@@ -45,14 +46,14 @@ export function Summary({ lesson, results, nextLesson, sources, onRestart }: Pro
   return (
     <section className="drill drill-done">
       <h2 ref={heading} tabIndex={-1}>
-        अभ्यास पूरा हुआ!
+        {t('अभ्यास पूरा हुआ!')}
       </h2>
       <p>{praise(results.length - practice.length, results.length)}</p>
 
       <dl className="drill-counts">
         {outcomes.map(([outcome, label]) => (
           <div key={outcome}>
-            <dt>{label}</dt>
+            <dt>{t(label)}</dt>
             <dd>{count(outcome)}</dd>
           </div>
         ))}
@@ -60,15 +61,15 @@ export function Summary({ lesson, results, nextLesson, sources, onRestart }: Pro
 
       {practice.length > 0 && (
         <>
-          <h3>इन्हें बोलकर देखें</h3>
+          <h3>{t('इन्हें बोलकर देखें')}</h3>
           <ul className="drill-practice">
             {practice.map(({ id, line, phrase }) => (
               <li key={id}>
                 <p>
-                  सवारी कहती है: <span lang="mr">{line}</span>
+                  {t('सवारी कहती है:')} <span lang="mr">{line}</span>
                 </p>
                 <p>
-                  ऐसे बोलें: <strong lang="mr">{phrase}</strong>
+                  {t('ऐसे बोलें:')} <strong lang="mr">{phrase}</strong>
                 </p>
               </li>
             ))}
@@ -77,20 +78,20 @@ export function Summary({ lesson, results, nextLesson, sources, onRestart }: Pro
       )}
 
       {count('first') < results.length && (
-        <a className="practice-link" href="/practice/">
-          मुश्किल वाक्यों का अभ्यास करें
+        <a className="practice-link" href={link('/practice/')}>
+          {t('मुश्किल वाक्यों का अभ्यास करें')}
         </a>
       )}
 
       {nextLesson && (
         <a className="drill-main" href={nextLesson.href}>
-          अगला अभ्यास: {nextLesson.label}
+          {t('अगला अभ्यास:')} {nextLesson.label}
         </a>
       )}
       <button type="button" className={nextLesson ? undefined : 'drill-main'} onClick={onRestart}>
-        फिर से अभ्यास करें
+        {t('फिर से अभ्यास करें')}
       </button>
-      <a href="/">होम पेज</a>
+      <a href={link('/')}>{t('होम पेज')}</a>
     </section>
   )
 }

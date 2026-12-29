@@ -1,17 +1,19 @@
 import { Hono, type Context, type MiddlewareHandler } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
+import { isLang, type Lang } from '../shared/languages'
 import type { ApiError, GroupResponse, ReadResponse, SayResponse, TurnResponse } from '../shared/types'
 import { logAttempt } from './attempts'
 import { CODE, groupTotals, parseGroup, saveGroup } from './group'
-import { NOT_JUDGED_HI, judge } from './judge'
+import { judge } from './judge'
+import { spoken, texts } from './language'
 import { findTurn } from './lessons'
-import { toHindi } from './meaning'
+import { toMeaning } from './meaning'
 import { saveReport } from './report'
 import { resultsPage } from './results'
 import { SarvamError, transcribe } from './sarvam'
 import { textThenVoice } from './stream'
 import { toMarathi } from './translate'
-import { speakHindi, speakMarathi } from './tts'
+import { speak, speakMarathi } from './tts'
 import { callerKey, underDailyCap } from './usage'
 import { readText } from './vision'
 
@@ -54,6 +56,9 @@ type Env = {
 }
 
 const app = new Hono<Env>()
+
+// Pages saved on a phone before there was a choice send no language.
+const langOf = (value: unknown): Lang => (isLang(value) ? value : 'hi')
 
 // Counts this call against the day. False when the caller's share or the total is used up.
 async function withinDay(c: Context<Env>, route: string, total: number, each: number) {
@@ -174,10 +179,17 @@ app.post('/api/turn', async (c) => {
     return sttError(c, error)
   }
 
-  const { verdict, feedbackHi, sayThis } = await judge(turn, transcript, c.env.SARVAM_API_KEY)
+  const lang = langOf(form.lang)
+  const { verdict, feedbackHi, sayThis } = await judge(
+    turn,
+    transcript,
+    c.env.SARVAM_API_KEY,
+    undefined,
+    lang,
+  )
   // A reply that could not be checked says nothing about the driver.
   const logged =
-    feedbackHi === NOT_JUDGED_HI
+    feedbackHi === texts[lang].notJudged
       ? undefined
       : logAttempt(c.env.DB, {
           deviceId: form.deviceId,
@@ -186,7 +198,7 @@ app.post('/api/turn', async (c) => {
           attempt: form.attempt,
           verdict,
         })
-  const voice = speakHindi(feedbackHi, c.env.SARVAM_API_KEY)
+  const voice = speak(feedbackHi, lang, c.env.SARVAM_API_KEY)
   const text: TurnResponse = { transcript, verdict, feedbackHi, sayThis, feedbackAudio: null }
   if (form.stream === '1') return textThenVoice(text, voice, logged)
 
@@ -194,7 +206,7 @@ app.post('/api/turn', async (c) => {
   return c.json<TurnResponse>({ ...text, feedbackAudio: await voice })
 })
 
-// "How do I say this?": Hindi speech in, spoken Marathi out. Nothing is saved.
+// "How do I say this?": the driver's own language in, spoken Marathi out. Nothing is saved.
 app.post('/api/say', async (c) => {
   const form = await c.req.parseBody().catch(() => null)
   const audio = form?.audio
@@ -212,9 +224,10 @@ app.post('/api/say', async (c) => {
     return c.json(DAY_USED_UP, 429)
   }
 
+  const lang = langOf(form?.lang)
   let heard: string
   try {
-    heard = await transcribe(audio, c.env.SARVAM_API_KEY, undefined, 'hi-IN')
+    heard = await transcribe(audio, c.env.SARVAM_API_KEY, undefined, spoken[lang].code)
   } catch (error) {
     return sttError(c, error)
   }
@@ -222,7 +235,7 @@ app.post('/api/say', async (c) => {
     return c.json<ApiError>({ error: { code: 'not_heard', message: 'Nothing was heard' } }, 422)
   }
 
-  const marathi = await toMarathi(heard, c.env.SARVAM_API_KEY)
+  const marathi = await toMarathi(heard, c.env.SARVAM_API_KEY, undefined, lang)
   if (!marathi) {
     return c.json<ApiError>(
       { error: { code: 'translate_failed', message: 'Could not translate' } },
@@ -236,7 +249,7 @@ app.post('/api/say', async (c) => {
   return c.json<SayResponse>({ ...text, audio: await voice })
 })
 
-// "Read the board": a photo of a sign in, what it says in Hindi out. Nothing is saved here.
+// "Read the board": a photo of a sign in, what it says in the driver's language out. Nothing is saved here.
 app.post('/api/read', async (c) => {
   const form = await c.req.parseBody().catch(() => null)
   const photo = form?.photo
@@ -269,8 +282,9 @@ app.post('/api/read', async (c) => {
     )
   }
 
-  const hindi = await toHindi(marathi, c.env.SARVAM_API_KEY)
-  const voice = hindi ? speakHindi(hindi, c.env.SARVAM_API_KEY) : Promise.resolve(null)
+  const lang = langOf(form?.lang)
+  const hindi = await toMeaning(marathi, lang, c.env.SARVAM_API_KEY)
+  const voice = hindi ? speak(hindi, lang, c.env.SARVAM_API_KEY) : Promise.resolve(null)
   const text: ReadResponse = { marathi, hindi, audio: null }
   if (form?.stream === '1') return textThenVoice(text, voice)
   return c.json<ReadResponse>({ ...text, audio: await voice })

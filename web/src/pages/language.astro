@@ -1,0 +1,116 @@
+---
+import AppHead from '../components/AppHead.astro'
+import { languages, type Lang } from '../../../shared/languages'
+import { htmlLang } from '../lib/i18n'
+---
+
+<html lang="hi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <AppHead />
+    <title>Choose your language: Meter Marathi</title>
+  </head>
+  <body>
+    <header>
+      <h1>मीटर मराठी</h1>
+      <p lang="en">Learn Marathi in your language</p>
+    </header>
+    <main>
+      <h2>आप कौन सी भाषा समझते हैं?</h2>
+      <p lang="en">Which language do you understand?</p>
+      <ul>
+        {
+          Object.entries(languages).map(([lang, { name, english }]) => (
+            <li>
+              <a href={lang === 'hi' ? '/' : `/${lang}/`} data-lang={lang}>
+                <strong lang={htmlLang(lang as Lang)}>{name}</strong>
+                <span lang="en">{lang === 'hi' ? english : `${english} · beta`}</span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </main>
+  </body>
+</html>
+
+<script>
+  for (const link of document.querySelectorAll<HTMLAnchorElement>('[data-lang]')) {
+    link.addEventListener('click', () => {
+      // If it cannot be saved, the link still opens the right language.
+      try {
+        localStorage.setItem('lang', link.dataset.lang!)
+      } catch {}
+    })
+  }
+</script>
+
+<style>
+  body {
+    margin: 0;
+    background: #fff;
+    color: #1a1a1a;
+    font-family: system-ui, 'Noto Sans Devanagari', 'Nirmala UI', sans-serif;
+    font-size: 1.125rem;
+    line-height: 1.5;
+  }
+
+  header {
+    background: #f7b500;
+  }
+
+  h1,
+  h2,
+  p {
+    margin: 0;
+  }
+
+  header > *,
+  main {
+    max-width: 30rem;
+    margin: 0 auto;
+    padding: 0 1.25rem;
+  }
+
+  header {
+    padding-block: 1rem;
+  }
+
+  main {
+    padding-block: 1.25rem;
+  }
+
+  ul {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+    margin: 1rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  a {
+    display: grid;
+    min-height: 3.5rem;
+    padding: 0.75rem;
+    border: 2px solid #1a1a1a;
+    border-radius: 0.75rem;
+    color: inherit;
+    text-decoration: none;
+  }
+
+  a strong {
+    font-size: 1.2rem;
+  }
+
+  a span {
+    color: #555;
+    font-size: 1rem;
+  }
+
+  a:focus-visible {
+    outline: 4px solid #1a1a1a;
+    outline-offset: 4px;
+  }
+</style>

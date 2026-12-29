@@ -1,3 +1,6 @@
+import type { Lang } from '../shared/languages'
+import type { spoken } from './language'
+
 const STT_URL = 'https://api.sarvam.ai/speech-to-text'
 const TIMEOUT_MS = 10_000
 
@@ -11,7 +14,7 @@ export async function transcribe(
   audio: File,
   apiKey: string,
   timeoutMs = TIMEOUT_MS,
-  language: 'mr-IN' | 'hi-IN' = 'mr-IN',
+  language: 'mr-IN' | (typeof spoken)[Lang]['code'] = 'mr-IN',
 ): Promise<string> {
   const body = new FormData()
   body.append('file', audio)

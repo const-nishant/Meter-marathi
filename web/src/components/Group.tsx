@@ -4,12 +4,13 @@ import { TurnError, sendGroup } from '../lib/api'
 import { cardStats } from '../lib/card'
 import { DAY_USED_UP } from '../lib/errors'
 import { readProgress } from '../lib/progress'
+import { t } from '../lib/i18n'
 import './Extras.css'
 
 const KEY = 'group'
 
 export const groupText = ({ drivers, said }: GroupResponse) =>
-  `इस ग्रुप में ${drivers} चालक, कुल ${said} वाक्य सही बोले।`
+  t('इस ग्रुप में {drivers} चालक, कुल {said} वाक्य सही बोले।', { drivers, said })
 
 function savedCode() {
   try {
@@ -35,7 +36,7 @@ export function Group({ lessons }: { lessons: Lesson[] }) {
       } catch {}
     } catch (cause) {
       const limit = cause instanceof TurnError && cause.code === 'daily_limit'
-      setResult(limit ? DAY_USED_UP : 'नहीं हो पाया। थोड़ी देर में फिर से कोशिश करें।')
+      setResult(t(limit ? DAY_USED_UP : 'नहीं हो पाया। थोड़ी देर में फिर से कोशिश करें।'))
     }
     setBusy(false)
   }
@@ -43,7 +44,7 @@ export function Group({ lessons }: { lessons: Lesson[] }) {
   return (
     <>
       <label>
-        ग्रुप कोड (4 से 8 अंक या अंग्रेज़ी अक्षर)
+        {t('ग्रुप कोड (4 से 8 अंक या अंग्रेज़ी अक्षर)')}
         <input
           className="code"
           value={code}
@@ -56,7 +57,7 @@ export function Group({ lessons }: { lessons: Lesson[] }) {
         />
       </label>
       <button type="button" className="big main" disabled={busy || code.length < 4} onClick={join}>
-        मेरी गिनती जोड़ें
+        {t('मेरी गिनती जोड़ें')}
       </button>
       <p role="status">{result}</p>
     </>

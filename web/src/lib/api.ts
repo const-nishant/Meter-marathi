@@ -1,4 +1,5 @@
 import type { ApiError, GroupResponse, ReadResponse, SayResponse, TurnResponse } from '../../../shared/types'
+import { currentLang } from './i18n'
 import { getDeviceId } from './device'
 
 // Long enough for a slow upload, short enough that the driver is never stuck waiting.
@@ -77,6 +78,7 @@ async function post<T extends object>(url: string, init: RequestInit): Promise<T
 function newForm() {
   const body = new FormData()
   body.append('stream', '1')
+  if (currentLang() !== 'hi') body.append('lang', currentLang())
   return body
 }
 

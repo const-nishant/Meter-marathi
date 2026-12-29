@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useAudio, type Player } from './Drill'
+import { t } from '../lib/i18n'
 import './Extras.css'
 
 // The model reply's clip sits next to the passenger's clip for the same line.
@@ -22,11 +23,11 @@ export function OwnVoice({ recording, model, player }: Props) {
   return (
     <p className="own-voice">
       <button type="button" onClick={() => mine.play()}>
-        ▶ अपनी आवाज़ सुनें
+        {t('▶ अपनी आवाज़ सुनें')}
       </button>
       {right.available && (
         <button type="button" onClick={() => right.play()}>
-          ▶ सही वाक्य सुनें
+          {t('▶ सही वाक्य सुनें')}
         </button>
       )}
     </p>

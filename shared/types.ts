@@ -16,6 +16,9 @@ export interface Turn {
   audio: string
   examples: string[]
   hintHi: string
+  // Added while the site is built: what the line and the first example mean.
+  meaning?: string
+  replyMeaning?: string
 }
 
 export interface Lesson {

@@ -1,6 +1,9 @@
 ---
-import AppHead from '../components/AppHead.astro'
-import { lessons } from '../lib/lessons'
+import AppHead from '../../components/AppHead.astro'
+import { panicPhrases } from '../../lib/panic'
+import { everyLanguage } from '../../lib/local'
+
+export const getStaticPaths = everyLanguage
 ---
 
 <html lang="hi">
@@ -8,99 +11,33 @@ import { lessons } from '../lib/lessons'
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <AppHead />
-    <title>काम के वाक्य: मीटर मराठी</title>
+    <title>मदद के वाक्य: मीटर मराठी</title>
   </head>
   <body>
     <header>
       <div class="wrap">
-        <h1>काम के वाक्य</h1>
+        <h1>मदद के वाक्य</h1>
         <a href="/">होम पेज</a>
       </div>
     </header>
-    <nav aria-label="बातचीत चुनें">
-      <ul>
-        {
-          lessons.map(({ lesson, label }) => (
-            <li>
-              <a href={`#${lesson.id}`}>{label}</a>
-            </li>
-          ))
-        }
-      </ul>
-    </nav>
     <main class="wrap">
-      <p>सवारी की बात सुनें, फिर पीले डिब्बे में से कोई एक जवाब बोलें।</p>
-      <label class="only">
-        <input type="checkbox" id="only-favourites" /> सिर्फ़ पसंदीदा (★) दिखाएँ
-      </label>
+      <p>बटन दबाएँ, फ़ोन मराठी में बोलेगा।</p>
       {
-        lessons.map(({ lesson, label }) => (
-          <section id={lesson.id}>
-            <h2>{label}</h2>
-            {lesson.turns.map((turn) => (
-              <article>
-                <div class="line">
-                  <h3 id={`${lesson.id}-${turn.id}`} lang="mr">{turn.line}</h3>
-                  <button
-                    type="button"
-                    class="star"
-                    data-favourite={`${lesson.id}/${turn.id}`}
-                    aria-label="पसंदीदा"
-                    aria-describedby={`${lesson.id}-${turn.id}`}
-                    aria-pressed="false"
-                  >
-                    ☆
-                  </button>
-                  <button
-                    type="button"
-                    data-audio={turn.audio}
-                    aria-describedby={`${lesson.id}-${turn.id}`}
-                  >
-                    ▶ सुनें
-                  </button>
-                </div>
-                <ul class="replies" lang="mr">
-                  {turn.examples.map((example) => <li>{example}</li>)}
-                </ul>
-                <p class="hint">{turn.hintHi}</p>
-              </article>
-            ))}
-          </section>
+        panicPhrases.map(({ mr, hi, audio }) => (
+          <button type="button" class="line" data-audio={audio}>
+            <span lang="mr">▶ {mr}</span>
+            <small>{hi}</small>
+          </button>
         ))
       }
-      <a class="daily" href="/daily/">आज का सवाल</a>
-      <a class="home" href="/">होम पेज</a>
     </main>
   </body>
 </html>
 
 <script>
-  import { playClips } from '../lib/clips'
-
-  import { readFavourites, toggleFavourite } from '../lib/favourites'
+  import { playClips } from '../../lib/clips'
 
   playClips(document.querySelectorAll<HTMLButtonElement>('[data-audio]'))
-
-  const stars = document.querySelectorAll<HTMLButtonElement>('[data-favourite]')
-  const only = document.querySelector<HTMLInputElement>('#only-favourites')!
-
-  function show(favourites: string[]) {
-    for (const star of stars) {
-      const on = favourites.includes(star.dataset.favourite!)
-      star.setAttribute('aria-pressed', String(on))
-      star.textContent = on ? '★' : '☆'
-      star.closest('article')!.hidden = only.checked && !on
-    }
-    for (const section of document.querySelectorAll('section')) {
-      section.hidden = !section.querySelector('article:not([hidden])')
-    }
-  }
-
-  for (const star of stars) {
-    star.addEventListener('click', () => show(toggleFavourite(star.dataset.favourite!)))
-  }
-  only.addEventListener('change', () => show(readFavourites()))
-  show(readFavourites())
 </script>
 
 <style>
@@ -210,10 +147,10 @@ import { lessons } from '../lib/lessons'
   }
 
   .line {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
+    display: grid;
+    gap: 0.25rem;
+    min-height: 4rem;
+    text-align: left;
     padding: 0.75rem 1rem;
     border-radius: 1rem;
     background: #f0f0f0;

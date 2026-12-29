@@ -12,6 +12,9 @@ Open it on a phone or computer with a microphone. No sign-up.
 | --- | --- |
 | <img src="docs/demo/home.png" alt="Home page explaining the drill in Hindi, with a start button" width="260"> | <img src="docs/demo/drill.png" alt="Drill screen with a passenger's line in Marathi and a hold-to-speak mic button" width="260"> |
 
+
+**Languages:** the driver picks the language they understand and learns Marathi from it: Hindi, Bengali, Tamil, Telugu, Kannada, Malayalam, Gujarati, Punjabi or Odia. All but Hindi are in beta until a fluent speaker has checked them.
+
 ## The problem
 
 Many auto drivers in Maharashtra speak Hindi and need everyday Marathi with

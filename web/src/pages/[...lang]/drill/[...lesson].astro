@@ -1,12 +1,17 @@
 ---
-import AppHead from '../../components/AppHead.astro'
-import { Drill } from '../../components/Drill'
-import { Surprise } from '../../components/Surprise'
-import { drillPages } from '../../lib/lessons'
+import AppHead from '../../../components/AppHead.astro'
+import { Drill } from '../../../components/Drill'
+import { Surprise } from '../../../components/Surprise'
+import { drillPages } from '../../../lib/lessons'
+import { everyLanguage, localEntry } from '../../../lib/local'
 
-export const getStaticPaths = drillPages
+export const getStaticPaths = () =>
+  everyLanguage().flatMap(({ params }) =>
+    drillPages().map((page) => ({ ...page, params: { ...params, ...page.params } })),
+  )
 
-const { lesson, label, next } = Astro.props
+const { lesson, label } = localEntry(Astro.props)
+const next = Astro.props.next && localEntry(Astro.props.next)
 // Only the link goes to the browser, not the whole next lesson.
 const nextLesson = next && { label: next.label, href: next.href }
 ---

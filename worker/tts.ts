@@ -1,20 +1,22 @@
+import type { Lang } from '../shared/languages'
+import { spoken } from './language'
+
 const TTS_URL = 'https://api.sarvam.ai/text-to-speech'
 // The drill gives up after 30 s, and listening and judging can already take 18 s.
 const TIMEOUT_MS = 5_000
 
-const HINDI = { language_code: 'hi-IN', speaker: 'aparna_hi_customer' }
-const MARATHI = { language_code: 'mr-IN', speaker: 'ishita_mr_conversational' }
+const MARATHI = { code: 'mr-IN', speaker: 'ishita_mr_conversational' }
 
-export const speakHindi = (text: string, apiKey: string, timeoutMs = TIMEOUT_MS) =>
-  speak(text, HINDI, apiKey, timeoutMs)
+export const speak = (text: string, lang: Lang, apiKey: string, timeoutMs = TIMEOUT_MS) =>
+  speech(text, spoken[lang], apiKey, timeoutMs)
 
 export const speakMarathi = (text: string, apiKey: string, timeoutMs = TIMEOUT_MS) =>
-  speak(text, MARATHI, apiKey, timeoutMs)
+  speech(text, MARATHI, apiKey, timeoutMs)
 
 // The audio is a nice extra: any failure gives null and the driver still gets the text.
-async function speak(
+async function speech(
   text: string,
-  voice: typeof HINDI,
+  voice: { code: string; speaker: string },
   apiKey: string,
   timeoutMs: number,
 ): Promise<string | null> {
@@ -25,7 +27,8 @@ async function speak(
       body: JSON.stringify({
         text,
         model: 'bulbul:v4-flash',
-        ...voice,
+        language_code: voice.code,
+        speaker: voice.speaker,
         output_audio_codec: 'mp3',
       }),
       signal: AbortSignal.timeout(timeoutMs),

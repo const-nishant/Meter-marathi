@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs'
 import { expect, it } from 'vitest'
 import { panicPhrases } from './panic'
-import page from '../pages/panic.astro?raw'
+import page from '../pages/[...lang]/panic.astro?raw'
 import more from '../components/MoreLinks.astro?raw'
 
 it('has the phrases for getting help, each with its Hindi meaning', () => {

@@ -1,3 +1,6 @@
+import type { Lang } from '../shared/languages.ts'
+import { texts } from './language.ts'
+
 // Ways of speaking to someone that are too familiar for a passenger, with the respectful word.
 // Left out: «जा» is the same in both, «ये» is also Hindi for "this", «चढ» is also a slope.
 const RESPECTFUL = new Map([
@@ -23,16 +26,16 @@ const BEFORE_SIT = new Set(['हो', 'या', 'चल', 'चला', 'आत',
 
 const NO = new Set(['नाही', 'नको', 'नाय'])
 
-export function politeTip(reply: string): string | null {
+export function politeTip(reply: string, lang: Lang = 'hi'): string | null {
   const words = reply.match(/[\p{L}\p{M}]+/gu) ?? []
   const sit = words.at(-1) === 'बस' && BEFORE_SIT.has(words.at(-2) ?? '')
   const familiar = sit ? 'बस' : words.find((w) => RESPECTFUL.has(w))
   if (familiar) {
     const polite = RESPECTFUL.get(familiar) ?? 'बसा'
-    return `सवारी से आदर से बोलें: «${familiar}» की जगह «${polite}» कहें।`
+    return texts[lang].respect.replace('{familiar}', familiar).replace('{polite}', polite)
   }
   if (words.length && words.every((w) => NO.has(w))) {
-    return 'मना करते समय «माफ करा» भी कहें, तो अच्छा लगेगा।'
+    return texts[lang].softNo
   }
   return null
 }

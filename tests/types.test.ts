@@ -28,6 +28,8 @@ describe('board contract', () => {
         audio: string
         examples: string[]
         hintHi: string
+        meaning?: string
+        replyMeaning?: string
       }[]
     }>()
   })

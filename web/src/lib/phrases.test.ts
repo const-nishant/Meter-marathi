@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import page from '../pages/phrases.astro?raw'
+import page from '../pages/[...lang]/phrases.astro?raw'
 
 it('is a Hindi page that marks the Marathi', () => {
   expect(page).toContain('<html lang="hi">')

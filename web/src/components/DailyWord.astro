@@ -1,10 +1,12 @@
 ---
 import { dailyLines } from '../lib/daily'
 import { lessons } from '../lib/lessons'
+import { t } from '../lib/i18n'
+import { localLesson } from '../lib/local'
 import { wordOf } from '../lib/word'
 
 // In the same order as the daily question, so the word helps with the question of that day.
-const words = dailyLines(lessons.map(({ lesson }) => lesson)).map(({ turn }) => wordOf(turn))
+const words = dailyLines(lessons.map(({ lesson }) => localLesson(lesson))).map(({ turn }) => wordOf(turn))
 ---
 
 <h2>आज का शब्द</h2>
@@ -14,7 +16,7 @@ const words = dailyLines(lessons.map(({ lesson }) => lesson)).map(({ turn }) => 
     words.map(({ word, meaning, example }) => (
       <div>
         <p class="word" lang="mr">{word}</p>
-        <p>मतलब: {meaning}</p>
+        <p>{t('मतलब:')} {meaning}</p>
         <p>जैसे: <span lang="mr">{example}</span></p>
       </div>
     ))

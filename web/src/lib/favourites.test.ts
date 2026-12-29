@@ -1,6 +1,6 @@
 import { beforeEach, expect, it, vi } from 'vitest'
 import { readFavourites, toggleFavourite } from './favourites'
-import page from '../pages/phrases.astro?raw'
+import page from '../pages/[...lang]/phrases.astro?raw'
 
 const saved = new Map<string, string>()
 beforeEach(() => {

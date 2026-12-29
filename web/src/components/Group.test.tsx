@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { expect, it } from 'vitest'
 import { Group, groupText } from './Group'
-import page from '../pages/group.astro?raw'
+import page from '../pages/[...lang]/group.astro?raw'
 
 it('asks for a code and nothing else', () => {
   const html = renderToStaticMarkup(<Group lessons={[]} />)

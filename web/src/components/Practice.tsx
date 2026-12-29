@@ -6,12 +6,13 @@ import { START, practiceReducer, weakPhrases } from '../lib/practice'
 import { readProgress, savePractised } from '../lib/progress'
 import { ReplyCard, createPlayer, turnErrorText, useAudio } from './Drill'
 import { MicButton } from './MicButton'
+import { link, t } from '../lib/i18n'
 import './Practice.css'
 
 function finishText(right: number, total: number) {
-  if (right === total) return 'शाबाश! सभी वाक्य सही रहे।'
-  if (right === 0) return 'कोई बात नहीं। थोड़ा-थोड़ा अभ्यास करते रहें।'
-  return `बढ़िया! ${total} में से ${right} सही। बाकी भी आ जाएँगे।`
+  if (right === total) return t('शाबाश! सभी वाक्य सही रहे।')
+  if (right === 0) return t('कोई बात नहीं। थोड़ा-थोड़ा अभ्यास करते रहें।')
+  return t('बढ़िया! {total} में से {right} सही। बाकी भी आ जाएँगे।', { total, right })
 }
 
 export function Finish({ right, total }: { right: number; total: number }) {
@@ -23,16 +24,16 @@ export function Finish({ right, total }: { right: number; total: number }) {
   return (
     <section className="drill drill-done">
       <h2 ref={heading} tabIndex={-1}>
-        अभ्यास पूरा हुआ!
+        {t('अभ्यास पूरा हुआ!')}
       </h2>
       <p>{finishText(right, total)}</p>
       {right < total && (
-        <a className="drill-main" href="/practice/">
-          फिर से अभ्यास करें
+        <a className="drill-main" href={link('/practice/')}>
+          {t('फिर से अभ्यास करें')}
         </a>
       )}
-      <a className={right < total ? undefined : 'drill-main'} href="/">
-        होम पेज
+      <a className={right < total ? undefined : 'drill-main'} href={link('/')}>
+        {t('होम पेज')}
       </a>
     </section>
   )
@@ -53,12 +54,12 @@ export function Practice({ lessons }: { lessons: Lesson[] }) {
   if (phrases.length === 0) {
     return (
       <section className="drill drill-done">
-        <h2>अभी यहाँ कोई वाक्य नहीं है</h2>
-        <p>अभ्यास में जो वाक्य मुश्किल लगेंगे, वे यहाँ मिलेंगे।</p>
-        <a className="drill-main" href="/drill/">
-          अभ्यास शुरू करें
+        <h2>{t('अभी यहाँ कोई वाक्य नहीं है')}</h2>
+        <p>{t('अभ्यास में जो वाक्य मुश्किल लगेंगे, वे यहाँ मिलेंगे।')}</p>
+        <a className="drill-main" href={link('/drill/')}>
+          {t('अभ्यास शुरू करें')}
         </a>
-        <a href="/">होम पेज</a>
+        <a href={link('/')}>{t('होम पेज')}</a>
       </section>
     )
   }
@@ -85,30 +86,32 @@ export function Practice({ lessons }: { lessons: Lesson[] }) {
   return (
     <section className="drill">
       <p className="drill-progress">
-        वाक्य {state.phrase + 1} / {phrases.length}
+        {t('वाक्य')} {state.phrase + 1} / {phrases.length}
       </p>
 
       <div className="drill-passenger">
-        <p>सवारी कहती है</p>
+        <p>{t('सवारी कहती है')}</p>
         <p lang="mr">{turn.line}</p>
+        {turn.meaning && <p className="drill-meaning">{turn.meaning}</p>}
         {passenger.available && (
           <div className="drill-listen">
             <button type="button" onClick={() => passenger.play()}>
-              ▶ सुनें
+              {t('▶ सुनें')}
             </button>
           </div>
         )}
       </div>
 
       <div className="practice-say">
-        <p>ऐसे बोलें</p>
+        <p>{t('ऐसे बोलें')}</p>
         <p className="practice-phrase" lang="mr">
           {turn.examples[0]}
         </p>
+        {turn.replyMeaning && <p className="drill-meaning">{turn.replyMeaning}</p>}
       </div>
 
       <div className="drill-result" role="status">
-        {step === 'checking' && <p>जवाब जाँच रहे हैं…</p>}
+        {step === 'checking' && <p>{t('जवाब जाँच रहे हैं…')}</p>}
         {error && <p className="drill-error">{turnErrorText(error)}</p>}
         {reply && <ReplyCard step={step} reply={reply} player={player} />}
       </div>
@@ -129,7 +132,7 @@ export function Practice({ lessons }: { lessons: Lesson[] }) {
           className={step === 'passed' ? 'drill-main' : undefined}
           onClick={next}
         >
-          आगे बढ़ें
+          {t('आगे बढ़ें')}
         </button>
       )}
     </section>

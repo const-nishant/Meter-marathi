@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { createTraffic, readTraffic, saveTraffic, withTraffic } from '../lib/traffic'
 import type { Player } from './Drill'
+import { t } from '../lib/i18n'
 import './Traffic.css'
 
 export function useTraffic(player: Player) {
@@ -60,7 +61,7 @@ export function TrafficSwitch({ on, onChange }: Props) {
       className="traffic"
       onClick={() => onChange(!on)}
     >
-      ट्रैफ़िक का शोर
+      {t('ट्रैफ़िक का शोर')}
       <span className="traffic-track" />
     </button>
   )

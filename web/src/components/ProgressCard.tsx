@@ -4,6 +4,7 @@ import { cardLines, cardStats } from '../lib/card'
 import { dayNumber } from '../lib/daily'
 import { readProgress } from '../lib/progress'
 import { readStreak } from '../lib/streak'
+import { t } from '../lib/i18n'
 import './Extras.css'
 
 const SIZE = 1080
@@ -19,7 +20,7 @@ function draw(canvas: HTMLCanvasElement, [title, ...lines]: string[]) {
   context.font = "64px system-ui, 'Noto Sans Devanagari', sans-serif"
   lines.forEach((line, i) => context.fillText(line, SIZE / 2, 470 + i * 130))
   context.font = "bold 56px system-ui, 'Noto Sans Devanagari', sans-serif"
-  context.fillText('मीटर मराठी', SIZE / 2, 990)
+  context.fillText(t('मीटर मराठी'), SIZE / 2, 990)
 }
 
 // The picture is made on the phone. It holds counts only, never a name.
@@ -59,7 +60,7 @@ export function ProgressCard({ lessons }: { lessons: Lesson[] }) {
         aria-label={lines.join('। ')}
       />
       <button type="button" className="big main" onClick={share}>
-        परिवार को भेजें
+        {t('परिवार को भेजें')}
       </button>
     </>
   )

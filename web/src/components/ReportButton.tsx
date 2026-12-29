@@ -1,13 +1,14 @@
 import { useState } from 'react'
 import { TurnError, sendReport, type Report } from '../lib/api'
+import { t } from '../lib/i18n'
 import { getDeviceId } from '../lib/device'
 
 export const REPORT_LABEL = 'यह जाँच गलत थी'
 
 export function reportErrorText(code: string) {
   return code === 'rate_limited'
-    ? 'अभी नहीं भेज पाए। एक मिनट रुककर बटन फिर से दबाएँ।'
-    : 'यह हम तक नहीं पहुँचा। बटन फिर से दबाएँ।'
+    ? t('अभी नहीं भेज पाए। एक मिनट रुककर बटन फिर से दबाएँ।')
+    : t('यह हम तक नहीं पहुँचा। बटन फिर से दबाएँ।')
 }
 
 export function ReportButton(report: Omit<Report, 'deviceId'>) {
@@ -35,11 +36,11 @@ export function ReportButton(report: Omit<Report, 'deviceId'>) {
     <div className="drill-report" role="status">
       {error && <p>{reportErrorText(error)}</p>}
       {status === 'sent' ? (
-        <p>धन्यवाद! आपकी बात हम तक पहुँच गई।</p>
+        <p>{t('धन्यवाद! आपकी बात हम तक पहुँच गई।')}</p>
       ) : (
         // Not disabled while sending: that would drop the keyboard focus.
         <button type="button" aria-disabled={status === 'sending'} onClick={() => send(deviceId)}>
-          {status === 'sending' ? 'भेज रहे हैं…' : REPORT_LABEL}
+          {status === 'sending' ? t('भेज रहे हैं…') : t(REPORT_LABEL)}
         </button>
       )}
     </div>

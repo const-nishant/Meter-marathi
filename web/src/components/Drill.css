@@ -172,3 +172,10 @@
   opacity: 0.6;
   cursor: default;
 }
+
+.drill-meaning {
+  display: block;
+  color: #555;
+  font-size: 1rem;
+  font-weight: 400;
+}

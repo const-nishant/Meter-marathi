@@ -5,6 +5,7 @@ import { DAY_USED_UP } from '../lib/errors'
 import { createPlayer, useVoice, type Player } from './Drill'
 import { MicButton } from './MicButton'
 import { SLOW } from './Passenger'
+import { t } from '../lib/i18n'
 import './Drill.css'
 
 const TOO_SLOW = 'बहुत समय लगा। फिर से बोलें।'
@@ -21,7 +22,7 @@ const errorTexts: Record<string, string> = {
 }
 
 export function sayErrorText(code: string) {
-  return errorTexts[code] ?? 'कुछ गड़बड़ हुई। फिर से कोशिश करें।'
+  return t(errorTexts[code] ?? 'कुछ गड़बड़ हुई। फिर से कोशिश करें।')
 }
 
 interface ResultProps {
@@ -34,17 +35,17 @@ export function SayResult({ result, player }: ResultProps) {
 
   return (
     <div className="drill-passenger">
-      <p>आपने कहा: {result.heard}</p>
+      <p>{t('आपने कहा:')} {result.heard}</p>
       <p className="drill-marathi" lang="mr">
         {result.marathi}
       </p>
       {spoken.available && (
         <div className="drill-listen">
           <button type="button" onClick={() => spoken.play()}>
-            ▶ सुनें
+            {t('▶ सुनें')}
           </button>
           <button type="button" onClick={() => spoken.play(SLOW)}>
-            धीरे सुनें
+            {t('धीरे सुनें')}
           </button>
         </div>
       )}
@@ -78,7 +79,7 @@ export function Say() {
         <MicButton onRecorded={send} disabled={busy} />
       </div>
       <div role="status">
-        {busy && <p>मराठी वाक्य बना रहे हैं…</p>}
+        {busy && <p>{t('मराठी वाक्य बना रहे हैं…')}</p>}
         {error && <p className="drill-error">{sayErrorText(error)}</p>}
         {result && <SayResult result={result} player={player} />}
       </div>

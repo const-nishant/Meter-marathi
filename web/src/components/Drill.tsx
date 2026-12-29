@@ -14,6 +14,7 @@ import { Passenger } from './Passenger'
 import { ReportButton } from './ReportButton'
 import { Summary, type NextLesson } from './Summary'
 import { TrafficSwitch, useTraffic } from './TrafficSwitch'
+import { t } from '../lib/i18n'
 import './Drill.css'
 
 const TOO_SLOW = 'जवाब जाँचने में बहुत समय लगा। फिर से बोलें।'
@@ -28,7 +29,7 @@ const errorTexts: Record<string, string> = {
 }
 
 export function turnErrorText(code: string) {
-  return errorTexts[code] ?? 'कुछ गड़बड़ हुई। फिर से कोशिश करें।'
+  return t(errorTexts[code] ?? 'कुछ गड़बड़ हुई। फिर से कोशिश करें।')
 }
 
 const resultTitles: Partial<Record<DrillState['step'], string>> = {
@@ -136,29 +137,32 @@ interface ReplyCardProps {
   // The driver's own recording, and the clip of the phrase to say.
   recording?: Blob | null
   model?: string | null
+  // What the phrase to say means, in the driver's language.
+  meaning?: string
 }
 
 export function ReplyCard(props: ReplyCardProps) {
-  const { step, reply, player, judged, recording, model = null } = props
+  const { step, reply, player, judged, recording, model = null, meaning } = props
   const correction = useVoice(reply.feedbackAudio, reply.voice, player)
 
   return (
     <div className={`drill-reply drill-${step}`}>
-      <h2>{resultTitles[step]}</h2>
+      <h2>{t(resultTitles[step] ?? '')}</h2>
       {reply.transcript && (
         <p>
-          आपने कहा: <span lang="mr">{reply.transcript}</span>
+          {t('आपने कहा:')} <span lang="mr">{reply.transcript}</span>
         </p>
       )}
       {reply.feedbackHi && <p>{reply.feedbackHi}</p>}
       {correction.available && (
         <button type="button" onClick={() => correction.play()}>
-          ▶ हिंदी में सुनें
+          {t('▶ हिंदी में सुनें')}
         </button>
       )}
       {reply.sayThis && (
         <p>
-          ऐसे बोलें: <strong lang="mr">{reply.sayThis}</strong>
+          {t('ऐसे बोलें:')} <strong lang="mr">{reply.sayThis}</strong>
+          {meaning && <small className="drill-meaning">{meaning}</small>}
         </p>
       )}
       {recording && <OwnVoice recording={recording} model={model} player={player} />}
@@ -242,7 +246,7 @@ export function Drill({ lesson, nextLesson, sources }: DrillProps) {
     <section className="drill">
       <div className="level-top">
         <p className="drill-progress">
-          सवाल {state.turn + 1} / {lesson.turns.length}
+          {t('सवाल')} {state.turn + 1} / {lesson.turns.length}
         </p>
         <LevelSwitch level={level} onChange={changeLevel} />
       </div>
@@ -259,7 +263,7 @@ export function Drill({ lesson, nextLesson, sources }: DrillProps) {
       </Passenger>
 
       <div className="drill-result" role="status">
-        {step === 'checking' && <p>जवाब जाँच रहे हैं…</p>}
+        {step === 'checking' && <p>{t('जवाब जाँच रहे हैं…')}</p>}
         {error && <p className="drill-error">{turnErrorText(error)}</p>}
         {reply && (
           <ReplyCard
@@ -268,6 +272,7 @@ export function Drill({ lesson, nextLesson, sources }: DrillProps) {
             player={player}
             judged={{ ...source, attempt: state.judgedAttempt }}
             recording={recording}
+            meaning={reply.sayThis === turn.examples[0] ? turn.replyMeaning : undefined}
             model={reply.sayThis === turn.examples[0] ? replyAudio(turn.audio) : null}
           />
         )}
@@ -285,7 +290,7 @@ export function Drill({ lesson, nextLesson, sources }: DrillProps) {
           className={answered ? 'drill-main' : 'drill-skip'}
           onClick={next}
         >
-          आगे बढ़ें
+          {t('आगे बढ़ें')}
         </button>
       )}
     </section>

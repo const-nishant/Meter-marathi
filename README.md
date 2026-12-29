@@ -19,9 +19,15 @@ passengers. Meter Marathi lets them practise by speaking, not reading lessons.
 ## What you can do
 
 - **Lessons:** short rides where you answer the passenger aloud.
+- **How do I say this?** Say a sentence in Hindi, then read and hear it in Marathi.
 - **Weak phrases:** lines that were not right the first time come back to practise.
+- **Daily question and word:** one line to answer and one word to learn each day.
+- **Phrase book:** every passenger line with its audio, replies and a Hindi hint.
 - **Two levels:** the hard one hides the passenger's text and changes how fast
   they speak.
+- **Slow replay:** marks each word of the passenger's line as it is spoken.
+- **Traffic noise:** turn it on to practise listening on a busy road.
+- **Polite replies:** a reply that works but sounds too familiar gets a tip.
 - **Install:** where the browser allows it, add the app to the home screen.
 - **Wrong verdict?** A button under each drill verdict reports it.
 
@@ -57,9 +63,10 @@ Transcript, verdict, Hindi tip, its audio and a phrase to say
 
 | Sarvam product | What it does here | Code |
 | --- | --- | --- |
-| Saaras `saaras:v4` | Turns the driver's Marathi into text | `worker/sarvam.ts` |
+| Saaras `saaras:v4` | Turns the driver's Marathi, or Hindi, into text | `worker/sarvam.ts` |
 | Sarvam 105B `sarvam-105b` | Judges meaning, not accent or grammar | `worker/judge.ts` |
-| Bulbul `bulbul:v4-flash` | Reads the Hindi tip aloud | `worker/tts.ts` |
+| Sarvam 105B `sarvam-105b` | Puts a Hindi sentence into Marathi | `worker/translate.ts` |
+| Bulbul `bulbul:v4-flash` | Reads the Hindi tip and the translated Marathi aloud | `worker/tts.ts` |
 | Bulbul `bulbul:v4-flash` | Made the passengers' Marathi lines, once | `scripts/audio.ts` |
 
 `GET /api/results` shows tries and passes for each passenger line.
@@ -112,9 +119,9 @@ If you tap “This was wrong”, we save your random device id, the line, the
 attempt, the verdict and the time.
 
 The recording is sent to Sarvam AI to be understood. This app does not store
-audio, transcripts or names. An attempt log holds only a random device id, the
-lesson and line, the attempt number, the verdict and the time. How each line
-went is also saved in the browser, on your phone.
+audio, transcripts, translations or names. An attempt log holds only a random
+device id, the lesson and line, the attempt number, the verdict and the time.
+How each line went is also saved in the browser, on your phone.
 
 ## License
 

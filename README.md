@@ -5,7 +5,8 @@ A 3-minute spoken Marathi drill for auto drivers, with corrections in Hindi.
 **Live: https://meter-marathi.const-nishant.workers.dev**
 
 Open it on a phone or computer with a microphone. No sign-up.
-[Results so far](https://meter-marathi.const-nishant.workers.dev/api/results).
+[Results so far](https://meter-marathi.const-nishant.workers.dev/api/results)
+(these counts include the team's own testing).
 
 | Home | Drill |
 | --- | --- |

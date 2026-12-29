@@ -1,4 +1,5 @@
 import type { Turn, TurnResponse } from '../shared/types'
+import { politeTip } from './politeness.ts'
 
 const CHAT_URL = 'https://api.sarvam.ai/v2/chat/completions'
 const TIMEOUT_MS = 8_000
@@ -7,6 +8,21 @@ export const NOT_JUDGED_HI = 'अभी जाँच नहीं हो पा�
 
 // The model sometimes writes the correction in Marathi, which the driver cannot yet read well.
 const MARATHI = /आहे|तुम(चे|चा|ची|्ही)|प्रश्नाच|उत्तर द्या|आपल|आपण|आपनी/
+const NOT_MARATHI_HI = 'यह मराठी नहीं है। मराठी में बोलिए।'
+
+// Words that Hindi has and Marathi does not.
+const HINDI = new Set(['है', 'हैं', 'हूँ', 'हूं', 'नहीं', 'क्या', 'कौन', 'होगा', 'होगी', 'लगेगा', 'लगेंगे'])
+
+const wordsIn = (text: string) => text.match(/[\p{L}\p{M}]+/gu) ?? []
+
+// Sure cases only: a learner's Marathi often has a Hindi word in it, and speech-to-text
+// writes English in Devanagari too. Both are left to the model.
+function inHindi(reply: string, examples: string[]) {
+  const marathi = new Set(['आहे', 'नाही', ...examples.flatMap(wordsIn)])
+  const words = wordsIn(reply)
+  return words.some((w) => HINDI.has(w)) && !words.some((w) => marathi.has(w))
+}
+
 const PLAIN_HI = { pass: 'आपका जवाब सही है।', retry: 'एक बार फिर कोशिश कीजिए।' }
 
 export type Judgement = Pick<TurnResponse, 'verdict' | 'feedbackHi' | 'sayThis'>
@@ -66,6 +82,7 @@ export async function judge(
     sayThis: turn.examples[0],
   })
   if (!transcript.trim()) return retry(NOT_HEARD_HI)
+  if (inHindi(transcript, turn.examples)) return retry(NOT_MARATHI_HI)
 
   try {
     const res = await fetch(CHAT_URL, {
@@ -90,7 +107,12 @@ export async function judge(
     if (!res.ok) return retry(NOT_JUDGED_HI)
 
     const data = (await res.json()) as { choices: { message: { content: string } }[] }
-    return parse(data.choices[0].message.content, turn.examples[0]) ?? retry(NOT_JUDGED_HI)
+    const judged = parse(data.choices[0].message.content, turn.examples[0])
+    if (!judged) return retry(NOT_JUDGED_HI)
+
+    // A retry already says what to fix, so the tip about tone waits for a pass.
+    const tip = judged.verdict === 'pass' ? politeTip(transcript) : null
+    return tip ? { ...judged, feedbackHi: `${judged.feedbackHi} ${tip}` } : judged
   } catch {
     return retry(NOT_JUDGED_HI)
   }

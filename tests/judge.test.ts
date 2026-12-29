@@ -80,6 +80,38 @@ describe('judge', () => {
   })
 
   it.each([
+    ['Hindi', 'हाँ, खाली है, बैठिए।'],
+    ['Hindi', 'मीटर के हिसाब से होगा।'],
+    ['Hindi', 'कौन से स्टेशन जाना है?'],
+    ['Hindi', 'मैं खाली हूं।'],
+  ])('asks for Marathi on a reply in %s without asking the model: %s', async (_language, reply) => {
+    const fetchMock = stubSarvam(() => completion(JSON.stringify(answer)))
+
+    expect(await run(reply)).toEqual({
+      verdict: 'retry',
+      feedbackHi: 'यह मराठी नहीं है। मराठी में बोलिए।',
+      sayThis: 'हो, बसा.',
+    })
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    'हो, बसा.',
+    'नाही, मी जेवायला चाललोय.',
+    'मीटर लावतो, जेवढं येईल तेवढं.',
+    'स्टेशन? OK.',
+    'हो, आहे, क्या बात.',
+    // A learner's slip inside a Marathi reply: it shares a word with the lesson.
+    'हो, बसा, खाली है.',
+  ])('leaves a Marathi or mixed reply to the model: %s', async (reply) => {
+    const fetchMock = stubSarvam(() => completion(JSON.stringify(answer)))
+
+    await run(reply)
+
+    expect(fetchMock).toHaveBeenCalledOnce()
+  })
+
+  it.each([
     ['broken JSON', () => completion('{"verdict":"pass",')],
     ['an unknown verdict', () => completion(JSON.stringify({ ...answer, verdict: 'maybe' }))],
     ['no content', () => completion(null)],

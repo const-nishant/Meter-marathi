@@ -29,3 +29,9 @@ export interface ReadResponse {
   hindi: string | null
   audio: string | null
 }
+
+export interface SayResponse {
+  heard: string
+  marathi: string
+  audio: string | null
+}

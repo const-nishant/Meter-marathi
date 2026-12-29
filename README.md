@@ -121,7 +121,9 @@ attempt, the verdict and the time.
 The recording is sent to Sarvam AI to be understood. This app does not store
 audio, transcripts, translations or names. An attempt log holds only a random
 device id, the lesson and line, the attempt number, the verdict and the time.
-How each line went is also saved in the browser, on your phone.
+How each line went is also saved in the browser, on your phone. To limit daily use,
+the server counts calls under a scrambled code made from your network address. The
+code changes every day, and old counts are deleted.
 
 ## License
 

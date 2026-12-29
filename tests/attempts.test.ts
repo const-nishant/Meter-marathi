@@ -5,22 +5,31 @@ const deviceId = '3f2b8c1a-9d4e-4f6a-8b21-5c7d9e0a1b2c'
 const valid = { lessonId: 'destination', turnId: 't1', attempt: '1', deviceId }
 
 function fakeDb(run: () => Promise<unknown> = async () => ({})) {
+  // Only the attempt log is watched here; the day's usage count is tested on its own.
   const bind = vi.fn((..._values: unknown[]) => ({ run }))
   const prepare = vi.fn((_sql: string) => ({ bind }))
-  return { prepare, bind }
+  const count = { run: async () => ({}), bind: () => ({ first: async () => ({ count: 1 }) }) }
+  return {
+    prepare,
+    bind,
+    d1: { prepare: (sql: string) => (sql.includes('usage') ? count : prepare(sql)) },
+  }
 }
 
 function post(db: ReturnType<typeof fakeDb>, fields: Record<string, string>) {
   const body = new FormData()
   body.append('audio', new File(['a'], 'reply.webm'))
   for (const [name, value] of Object.entries(fields)) body.append(name, value)
-  return app.request('/api/turn', { method: 'POST', body }, { SARVAM_API_KEY: 'test-key', DB: db })
+  return app.request('/api/turn', { method: 'POST', body }, { SARVAM_API_KEY: 'test-key', DB: db.d1 })
 }
 
 beforeEach(() => {
-  vi.stubGlobal('fetch', async (url: string) =>
-    Response.json(url.includes('text-to-speech') ? { audios: ['SUQz'] } : { transcript: 'हो' }),
-  )
+  const content = JSON.stringify({ verdict: 'retry', feedbackHi: 'फिर से बोलिए।' })
+  vi.stubGlobal('fetch', async (url: string) => {
+    if (url.includes('text-to-speech')) return Response.json({ audios: ['SUQz'] })
+    if (url.includes('speech-to-text')) return Response.json({ transcript: 'हो' })
+    return Response.json({ choices: [{ message: { content } }] })
+  })
 })
 
 afterEach(() => {

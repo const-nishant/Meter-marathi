@@ -2,7 +2,7 @@ import { Hono, type Context, type MiddlewareHandler } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import type { ApiError, ReadResponse, SayResponse, TurnResponse } from '../shared/types'
 import { logAttempt } from './attempts'
-import { judge } from './judge'
+import { NOT_JUDGED_HI, judge } from './judge'
 import { findTurn } from './lessons'
 import { toHindi } from './meaning'
 import { saveReport } from './report'
@@ -10,6 +10,7 @@ import { resultsPage } from './results'
 import { SarvamError, transcribe } from './sarvam'
 import { toMarathi } from './translate'
 import { speakHindi, speakMarathi } from './tts'
+import { callerKey, underDailyCap } from './usage'
 import { readText } from './vision'
 
 const MAX_AUDIO_BYTES = 1024 * 1024
@@ -27,9 +28,36 @@ const MAX_SIGN_CHARS = 500
 
 const TOO_LARGE_REPORT: ApiError = { error: { code: 'too_large', message: 'Report is too large' } }
 
-type Env = { Bindings: { SARVAM_API_KEY: string; DB: D1Database; TURN_LIMITER?: RateLimit } }
+// Not "rate_limited": waiting a minute does not help here.
+const DAY_USED_UP: ApiError = {
+  error: { code: 'daily_limit', message: 'The limit for today is used up' },
+}
+
+type Env = {
+  Bindings: {
+    SARVAM_API_KEY: string
+    DB: D1Database
+    TURN_LIMITER?: RateLimit
+    DAILY_TURNS?: number
+    DAILY_SAYS?: number
+    CALLER_TURNS?: number
+    CALLER_SAYS?: number
+    DAILY_READS?: number
+    CALLER_READS?: number
+  }
+}
 
 const app = new Hono<Env>()
+
+// Counts this call against the day. False when the caller's share or the total is used up.
+async function withinDay(c: Context<Env>, route: string, total: number, each: number) {
+  const caller = await callerKey(
+    c.req.header('cf-connecting-ip') ?? 'unknown',
+    new Date().toISOString().slice(0, 10),
+    c.env.SARVAM_API_KEY,
+  )
+  return underDailyCap(c.env.DB, route, { total, each }, caller)
+}
 
 // One address cannot send requests without end. Each name is counted on its own.
 const rateLimit = (name = ''): MiddlewareHandler<Env> => async (c, next) => {
@@ -112,6 +140,11 @@ app.post('/api/turn', async (c) => {
     )
   }
 
+  // Counted only now, so a request that is refused anyway uses up nothing.
+  if (!(await withinDay(c, 'turn', c.env.DAILY_TURNS ?? 1000, c.env.CALLER_TURNS ?? 200))) {
+    return c.json(DAY_USED_UP, 429)
+  }
+
   let transcript: string
   try {
     transcript = await transcribe(audio, c.env.SARVAM_API_KEY)
@@ -120,13 +153,16 @@ app.post('/api/turn', async (c) => {
   }
 
   const { verdict, feedbackHi, sayThis } = await judge(turn, transcript, c.env.SARVAM_API_KEY)
-  await logAttempt(c.env.DB, {
-    deviceId: form.deviceId,
-    lessonId: form.lessonId,
-    turnId: form.turnId,
-    attempt: form.attempt,
-    verdict,
-  })
+  // A reply that could not be checked says nothing about the driver.
+  if (feedbackHi !== NOT_JUDGED_HI) {
+    await logAttempt(c.env.DB, {
+      deviceId: form.deviceId,
+      lessonId: form.lessonId,
+      turnId: form.turnId,
+      attempt: form.attempt,
+      verdict,
+    })
+  }
 
   const feedbackAudio = await speakHindi(feedbackHi, c.env.SARVAM_API_KEY)
 
@@ -150,6 +186,10 @@ app.post('/api/say', async (c) => {
   }
   if (audio.size > MAX_AUDIO_BYTES) {
     return c.json(TOO_LARGE, 413)
+  }
+
+  if (!(await withinDay(c, 'say', c.env.DAILY_SAYS ?? 300, c.env.CALLER_SAYS ?? 60))) {
+    return c.json(DAY_USED_UP, 429)
   }
 
   let heard: string
@@ -185,6 +225,10 @@ app.post('/api/read', async (c) => {
   }
   if (photo.size > MAX_PHOTO_BYTES) {
     return c.json(TOO_LARGE_PHOTO, 413)
+  }
+
+  if (!(await withinDay(c, 'read', c.env.DAILY_READS ?? 200, c.env.CALLER_READS ?? 40))) {
+    return c.json(DAY_USED_UP, 429)
   }
 
   const text = await readText(photo, c.env.SARVAM_API_KEY)

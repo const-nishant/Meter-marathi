@@ -12,6 +12,12 @@ describe('lessons', () => {
     expect(ids[0]).toBe('destination')
   })
 
+  it('lists bargaining before the surprise question', () => {
+    const ids = lessons.map(({ lesson }) => lesson.id)
+
+    expect(ids.slice(-2)).toEqual(['bargaining', 'surprise'])
+  })
+
   it.each(lessons)('has a Hindi label for $lesson.id', ({ lesson, label }) => {
     expect(label).toMatch(/[\u0900-\u097F]/)
     expect(label).not.toBe(lesson.title)

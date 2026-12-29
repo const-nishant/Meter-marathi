@@ -7,6 +7,11 @@ const labels: Record<string, string> = {
   payment: 'पैसे लेना और यूपीआई',
   cng: 'पहले सीएनजी भरवाना है',
   help: 'सवारी की मदद करना',
+  numbers: 'भाड़ा और गिनती',
+  time: 'समय और दूरी',
+  trouble: 'मुसीबत आ जाए तो',
+  places: 'आस-पास की जगहें',
+  bargaining: 'किराये पर मोलभाव',
   surprise: 'अचानक सवाल',
 }
 

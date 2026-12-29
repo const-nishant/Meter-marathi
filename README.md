@@ -25,9 +25,17 @@ passengers. Meter Marathi lets them practise by speaking, not reading lessons.
 - **Weak phrases:** lines that were not right the first time come back to practise.
 - **Daily question and word:** one line to answer and one word to learn each day.
 - **Phrase book:** every passenger line with its audio, replies and a Hindi hint.
+  Star the ones you want to keep.
+- **Full ride:** one run from pickup to payment.
+- **Hear yourself:** play your reply next to the model reply.
+- **Listening quiz:** hear a line and tap what it is about.
+- **Help phrases:** one tap says an urgent sentence in Marathi.
+- **Progress card:** a picture of your counts to send to your family.
+- **Stand group:** drivers who share a code see their total, with no names.
 - **Two levels:** the hard one hides the passenger's text and changes how fast
   they speak.
-- **Slow replay:** marks each word of the passenger's line as it is spoken.
+- **Slow replay:** marks each word of the passenger's line as it is spoken, in
+  the first six lessons.
 - **Traffic noise:** turn it on to practise listening on a busy road.
 - **Polite replies:** a reply that works but sounds too familiar gets a tip.
 - **Install:** where the browser allows it, add the app to the home screen.
@@ -44,9 +52,10 @@ passengers. Meter Marathi lets them practise by speaking, not reading lessons.
 If a reply does not work, you get one retry and a phrase to say, and the tip is
 read out in Hindi. At the end you see which lines to practise again.
 
-There are six lessons, chosen on the home page: destination, route, payment,
-CNG, helping a passenger and a surprise question, which asks one line picked at
-random.
+There are eleven lessons, chosen on the home page: destination, route, payment,
+CNG, helping a passenger, fares and numbers, time and distance, trouble on the
+road, places nearby, bargaining over the fare and a surprise question, which asks
+one line picked at random.
 
 ## How it works
 
@@ -67,7 +76,8 @@ Cloudflare Worker (Hono)
   │     Sarvam Vision reads the Marathi in the photo
   │     Sarvam 105B   Marathi to Hindi
   │     Bulbul        reads the meaning aloud
-  └─ D1               attempts, reports and the day's usage counts
+  ├─ POST /api/group  a stand group's totals (no Sarvam call)
+  └─ D1               attempts, reports, group counts and the day's usage
 ```
 
 A clearly Hindi reply is turned back without asking the model, and the tip about
@@ -82,13 +92,13 @@ with a share for each caller.
 | Sarvam 105B `sarvam-105b` | Puts the text of a sign into Hindi | `worker/meaning.ts` |
 | Sarvam Vision | Reads Marathi text from a photo | `worker/vision.ts` |
 | Bulbul `bulbul:v4-flash` | Speaks the Hindi tips and meanings, and the translated Marathi | `worker/tts.ts` |
-| Bulbul `bulbul:v4-flash` | Made the passengers' Marathi lines, once | `scripts/audio.ts` |
+| Bulbul `bulbul:v4-flash` | Made the Marathi clips that ship with the site, once | `scripts/audio.ts` |
 
 `GET /api/results` shows tries and passes for each passenger line.
 
 ## Status
 
-Working: six lessons judged live, the passenger's voice, spoken Hindi tips,
+Working: eleven lessons judged live, the passenger's voice, spoken Hindi tips,
 "How do I say this?", "Read the board", a summary screen and a results page.
 
 The Marathi lines and translations have not yet been checked by a fluent speaker.
@@ -127,6 +137,7 @@ Open http://localhost:8787. Git ignores `.dev.vars`; never commit it.
 | `shared/` | Types used by both |
 | `migrations/` | D1 tables |
 | `tests/` | Tests |
+| `docs/` | [Test log](docs/testing.md) and screenshots |
 
 ## Privacy
 
@@ -137,7 +148,10 @@ The recording is sent to Sarvam AI to be understood. A photo of a sign is also s
 to Sarvam AI, which keeps uploads for 45 days by default. This app does not store
 audio, transcripts, translations or names. An attempt log holds only a random
 device id, the lesson and line, the attempt number, the verdict and the time.
-How each line went is also saved in the browser, on your phone. To limit daily use,
+How each line went is also saved in the browser, on your phone, as are your
+favourites. Your own recording stays in memory for replay and is not saved. If you
+join a stand group, we save the group code, your random device id and how many
+lines you got right. To limit daily use,
 the server counts calls under a scrambled code made from your network address. The
 code changes every day, and old counts are deleted.
 

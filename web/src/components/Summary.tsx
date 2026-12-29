@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import type { Lesson } from '../../../shared/types'
 import type { LineResult } from '../lib/drill'
 import { saveProgress } from '../lib/progress'
+import { saveRide, type Source } from '../lib/ride'
 import './Practice.css'
 
 export interface NextLesson {
@@ -13,6 +14,7 @@ interface Props {
   lesson: Lesson
   results: LineResult[]
   nextLesson?: NextLesson
+  sources?: Source[]
   onRestart: () => void
 }
 
@@ -28,7 +30,7 @@ function praise(right: number, total: number) {
   return `बढ़िया! ${total} में से ${right} जवाब सही रहे।`
 }
 
-export function Summary({ lesson, results, nextLesson, onRestart }: Props) {
+export function Summary({ lesson, results, nextLesson, sources, onRestart }: Props) {
   const heading = useRef<HTMLHeadingElement>(null)
   const count = (outcome: LineResult['outcome']) =>
     results.filter((result) => result.outcome === outcome).length
@@ -38,7 +40,7 @@ export function Summary({ lesson, results, nextLesson, onRestart }: Props) {
 
   // The button that led here is gone, so focus moves to the start of the summary.
   useEffect(() => heading.current?.focus(), [])
-  useEffect(() => saveProgress(lesson, results), [])
+  useEffect(() => (sources ? saveRide(sources, results) : saveProgress(lesson, results)), [])
 
   return (
     <section className="drill drill-done">

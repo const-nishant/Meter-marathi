@@ -9,6 +9,7 @@ import { toHindi } from './meaning'
 import { saveReport } from './report'
 import { resultsPage } from './results'
 import { SarvamError, transcribe } from './sarvam'
+import { textThenVoice } from './stream'
 import { toMarathi } from './translate'
 import { speakHindi, speakMarathi } from './tts'
 import { callerKey, underDailyCap } from './usage'
@@ -175,30 +176,28 @@ app.post('/api/turn', async (c) => {
 
   const { verdict, feedbackHi, sayThis } = await judge(turn, transcript, c.env.SARVAM_API_KEY)
   // A reply that could not be checked says nothing about the driver.
-  if (feedbackHi !== NOT_JUDGED_HI) {
-    await logAttempt(c.env.DB, {
-      deviceId: form.deviceId,
-      lessonId: form.lessonId,
-      turnId: form.turnId,
-      attempt: form.attempt,
-      verdict,
-    })
-  }
+  const logged =
+    feedbackHi === NOT_JUDGED_HI
+      ? undefined
+      : logAttempt(c.env.DB, {
+          deviceId: form.deviceId,
+          lessonId: form.lessonId,
+          turnId: form.turnId,
+          attempt: form.attempt,
+          verdict,
+        })
+  const voice = speakHindi(feedbackHi, c.env.SARVAM_API_KEY)
+  const text: TurnResponse = { transcript, verdict, feedbackHi, sayThis, feedbackAudio: null }
+  if (form.stream === '1') return textThenVoice(text, voice, logged)
 
-  const feedbackAudio = await speakHindi(feedbackHi, c.env.SARVAM_API_KEY)
-
-  return c.json<TurnResponse>({
-    transcript,
-    verdict,
-    feedbackHi,
-    sayThis,
-    feedbackAudio,
-  })
+  await logged
+  return c.json<TurnResponse>({ ...text, feedbackAudio: await voice })
 })
 
 // "How do I say this?": Hindi speech in, spoken Marathi out. Nothing is saved.
 app.post('/api/say', async (c) => {
-  const audio = (await c.req.parseBody().catch(() => null))?.audio
+  const form = await c.req.parseBody().catch(() => null)
+  const audio = form?.audio
   if (!(audio instanceof File)) {
     return c.json<ApiError>(
       { error: { code: 'bad_request', message: 'Missing or invalid field' } },
@@ -231,13 +230,16 @@ app.post('/api/say', async (c) => {
     )
   }
 
-  const spoken = await speakMarathi(marathi, c.env.SARVAM_API_KEY)
-  return c.json<SayResponse>({ heard, marathi, audio: spoken })
+  const voice = speakMarathi(marathi, c.env.SARVAM_API_KEY)
+  const text: SayResponse = { heard, marathi, audio: null }
+  if (form?.stream === '1') return textThenVoice(text, voice)
+  return c.json<SayResponse>({ ...text, audio: await voice })
 })
 
 // "Read the board": a photo of a sign in, what it says in Hindi out. Nothing is saved here.
 app.post('/api/read', async (c) => {
-  const photo = (await c.req.parseBody().catch(() => null))?.photo
+  const form = await c.req.parseBody().catch(() => null)
+  const photo = form?.photo
   if (!(photo instanceof File) || !PHOTO_TYPES.has(photo.type)) {
     return c.json<ApiError>(
       { error: { code: 'bad_request', message: 'Missing or invalid field' } },
@@ -252,14 +254,14 @@ app.post('/api/read', async (c) => {
     return c.json(DAY_USED_UP, 429)
   }
 
-  const text = await readText(photo, c.env.SARVAM_API_KEY)
-  if (text === null) {
+  const sign = await readText(photo, c.env.SARVAM_API_KEY)
+  if (sign === null) {
     return c.json<ApiError>(
       { error: { code: 'read_failed', message: 'Could not read the photo' } },
       502,
     )
   }
-  const marathi = text.trim().slice(0, MAX_SIGN_CHARS)
+  const marathi = sign.trim().slice(0, MAX_SIGN_CHARS)
   if (!/\p{Script=Devanagari}/u.test(marathi)) {
     return c.json<ApiError>(
       { error: { code: 'no_text', message: 'No Marathi text in the photo' } },
@@ -268,8 +270,10 @@ app.post('/api/read', async (c) => {
   }
 
   const hindi = await toHindi(marathi, c.env.SARVAM_API_KEY)
-  const audio = hindi ? await speakHindi(hindi, c.env.SARVAM_API_KEY) : null
-  return c.json<ReadResponse>({ marathi, hindi, audio })
+  const voice = hindi ? speakHindi(hindi, c.env.SARVAM_API_KEY) : Promise.resolve(null)
+  const text: ReadResponse = { marathi, hindi, audio: null }
+  if (form?.stream === '1') return textThenVoice(text, voice)
+  return c.json<ReadResponse>({ ...text, audio: await voice })
 })
 
 app.notFound((c) =>

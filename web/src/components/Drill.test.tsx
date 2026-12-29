@@ -82,6 +82,29 @@ describe('Drill', () => {
     expect(correction.pause).toHaveBeenCalled()
   })
 
+  it('plays a late voice only if nothing else has happened since', () => {
+    const quiet = createPlayer()
+    const late = clip()
+    quiet.whenFree()(late)
+    expect(late.play).toHaveBeenCalled()
+
+    // The mic stops the player when it is pressed.
+    const talking = createPlayer()
+    const playLate = talking.whenFree()
+    talking.stop()
+    const unwanted = clip()
+    playLate(unwanted)
+    expect(unwanted.play).not.toHaveBeenCalled()
+
+    const listening = createPlayer()
+    const playAfter = listening.whenFree()
+    const other = clip()
+    listening.play(other)
+    playAfter(unwanted)
+    expect(unwanted.play).not.toHaveBeenCalled()
+    expect(other.pause).not.toHaveBeenCalled()
+  })
+
   it('stays quiet when the phone refuses to play', async () => {
     const refused = async () => {
       throw new DOMException('no tap yet', 'NotAllowedError')

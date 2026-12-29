@@ -110,7 +110,7 @@ describe('sendSay', () => {
     const [url, init] = fetchMock.mock.calls[0]
     const form = init.body as FormData
     expect(url).toBe('/api/say')
-    expect([...form.keys()]).toEqual(['audio'])
+    expect([...form.keys()]).toEqual(['stream', 'audio'])
     expect((form.get('audio') as File).name).toBe('reply.mp4')
   })
 

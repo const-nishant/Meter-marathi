@@ -2,13 +2,14 @@ import { Hono, type Context, type MiddlewareHandler } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import type { ApiError, SayResponse, TurnResponse } from '../shared/types'
 import { logAttempt } from './attempts'
-import { judge } from './judge'
+import { NOT_JUDGED_HI, judge } from './judge'
 import { findTurn } from './lessons'
 import { saveReport } from './report'
 import { resultsPage } from './results'
 import { SarvamError, transcribe } from './sarvam'
 import { toMarathi } from './translate'
 import { speakHindi, speakMarathi } from './tts'
+import { underDailyCap } from './usage'
 
 const MAX_AUDIO_BYTES = 1024 * 1024
 
@@ -18,7 +19,20 @@ const TOO_LARGE: ApiError = { error: { code: 'too_large', message: 'Audio must b
 
 const TOO_LARGE_REPORT: ApiError = { error: { code: 'too_large', message: 'Report is too large' } }
 
-type Env = { Bindings: { SARVAM_API_KEY: string; DB: D1Database; TURN_LIMITER?: RateLimit } }
+// Not "rate_limited": waiting a minute does not help here.
+const DAY_USED_UP: ApiError = {
+  error: { code: 'daily_limit', message: 'The limit for today is used up' },
+}
+
+type Env = {
+  Bindings: {
+    SARVAM_API_KEY: string
+    DB: D1Database
+    TURN_LIMITER?: RateLimit
+    DAILY_TURNS?: number
+    DAILY_SAYS?: number
+  }
+}
 
 const app = new Hono<Env>()
 
@@ -97,6 +111,11 @@ app.post('/api/turn', async (c) => {
     )
   }
 
+  // Counted only now, so a request that is refused anyway uses up nothing.
+  if (!(await underDailyCap(c.env.DB, 'turn', c.env.DAILY_TURNS ?? 1000))) {
+    return c.json(DAY_USED_UP, 429)
+  }
+
   let transcript: string
   try {
     transcript = await transcribe(audio, c.env.SARVAM_API_KEY)
@@ -105,13 +124,16 @@ app.post('/api/turn', async (c) => {
   }
 
   const { verdict, feedbackHi, sayThis } = await judge(turn, transcript, c.env.SARVAM_API_KEY)
-  await logAttempt(c.env.DB, {
-    deviceId: form.deviceId,
-    lessonId: form.lessonId,
-    turnId: form.turnId,
-    attempt: form.attempt,
-    verdict,
-  })
+  // A reply that could not be checked says nothing about the driver.
+  if (feedbackHi !== NOT_JUDGED_HI) {
+    await logAttempt(c.env.DB, {
+      deviceId: form.deviceId,
+      lessonId: form.lessonId,
+      turnId: form.turnId,
+      attempt: form.attempt,
+      verdict,
+    })
+  }
 
   const feedbackAudio = await speakHindi(feedbackHi, c.env.SARVAM_API_KEY)
 
@@ -135,6 +157,10 @@ app.post('/api/say', async (c) => {
   }
   if (audio.size > MAX_AUDIO_BYTES) {
     return c.json(TOO_LARGE, 413)
+  }
+
+  if (!(await underDailyCap(c.env.DB, 'say', c.env.DAILY_SAYS ?? 300))) {
+    return c.json(DAY_USED_UP, 429)
   }
 
   let heard: string

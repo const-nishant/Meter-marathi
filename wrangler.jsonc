@@ -8,6 +8,8 @@
       "/api/*"
     ]
   },
+  // The most calls a day that reach Sarvam, for everyone together. The day ends at 05:30 IST.
+  "vars": { "DAILY_TURNS": 1000, "DAILY_SAYS": 300 },
   // 20 turns a minute per address: a drill needs about 6, and phones can share an address.
   "ratelimits": [
     { "name": "TURN_LIMITER", "namespace_id": "1001", "simple": { "limit": 20, "period": 60 } }

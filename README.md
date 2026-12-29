@@ -20,6 +20,7 @@ passengers. Meter Marathi lets them practise by speaking, not reading lessons.
 
 - **Lessons:** short rides where you answer the passenger aloud.
 - **How do I say this?** Say a sentence in Hindi, then read and hear it in Marathi.
+- **Read the board:** photograph a Marathi sign and get its meaning in Hindi.
 - **Weak phrases:** lines that were not right the first time come back to practise.
 - **Daily question and word:** one line to answer and one word to learn each day.
 - **Phrase book:** every passenger line with its audio, replies and a Hindi hint.
@@ -50,33 +51,46 @@ random.
 
 ```
 Phone (Astro + React)
-  │  records the reply, up to 25 s
+  │
   ▼
-Cloudflare Worker (Hono)  POST /api/turn
-  ├─ Saaras (saaras:v4)     speech to Marathi text
-  ├─ Sarvam 105B            would the passenger understand it? tip in Hindi
-  ├─ D1                     logs the attempt under a random device id
-  └─ Bulbul (bulbul:v4-flash)  reads the Hindi tip aloud
-  ▼
-Transcript, verdict, Hindi tip, its audio and a phrase to say
+Cloudflare Worker (Hono)
+  ├─ POST /api/turn   a reply in the drill
+  │     Saaras        speech to Marathi text
+  │     Sarvam 105B   would the passenger understand it? tip in Hindi
+  │     Bulbul        reads the tip aloud
+  ├─ POST /api/say    "How do I say this?"
+  │     Saaras        speech to Hindi text
+  │     Sarvam 105B   Hindi to spoken Marathi
+  │     Bulbul        says the Marathi
+  ├─ POST /api/read   "Read the board"
+  │     Sarvam Vision reads the Marathi in the photo
+  │     Sarvam 105B   Marathi to Hindi
+  │     Bulbul        reads the meaning aloud
+  └─ D1               attempts, reports and the day's usage counts
 ```
+
+A clearly Hindi reply is turned back without asking the model, and the tip about
+polite replies comes from a fixed word list. Each day has a cap on calls to Sarvam,
+with a share for each caller.
 
 | Sarvam product | What it does here | Code |
 | --- | --- | --- |
 | Saaras `saaras:v4` | Turns the driver's Marathi, or Hindi, into text | `worker/sarvam.ts` |
 | Sarvam 105B `sarvam-105b` | Judges meaning, not accent or grammar | `worker/judge.ts` |
 | Sarvam 105B `sarvam-105b` | Puts a Hindi sentence into Marathi | `worker/translate.ts` |
-| Bulbul `bulbul:v4-flash` | Reads the Hindi tip and the translated Marathi aloud | `worker/tts.ts` |
+| Sarvam 105B `sarvam-105b` | Puts the text of a sign into Hindi | `worker/meaning.ts` |
+| Sarvam Vision | Reads Marathi text from a photo | `worker/vision.ts` |
+| Bulbul `bulbul:v4-flash` | Speaks the Hindi tips and meanings, and the translated Marathi | `worker/tts.ts` |
 | Bulbul `bulbul:v4-flash` | Made the passengers' Marathi lines, once | `scripts/audio.ts` |
 
 `GET /api/results` shows tries and passes for each passenger line.
 
 ## Status
 
-Working: six lessons judged live, the passenger's voice, spoken Hindi tips, a
-summary screen and a results page.
+Working: six lessons judged live, the passenger's voice, spoken Hindi tips,
+"How do I say this?", "Read the board", a summary screen and a results page.
 
-The Marathi lines have not yet been checked by a fluent speaker.
+The Marathi lines and translations have not yet been checked by a fluent speaker.
 
 ## Run it locally
 
@@ -118,7 +132,8 @@ Open http://localhost:8787. Git ignores `.dev.vars`; never commit it.
 If you tap “This was wrong”, we save your random device id, the line, the
 attempt, the verdict and the time.
 
-The recording is sent to Sarvam AI to be understood. This app does not store
+The recording is sent to Sarvam AI to be understood. A photo of a sign is also sent
+to Sarvam AI, which keeps uploads for 45 days by default. This app does not store
 audio, transcripts, translations or names. An attempt log holds only a random
 device id, the lesson and line, the attempt number, the verdict and the time.
 How each line went is also saved in the browser, on your phone. To limit daily use,

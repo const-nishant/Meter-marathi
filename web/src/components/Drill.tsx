@@ -4,8 +4,10 @@ import { TurnError, sendTurn, type JudgedTurn } from '../lib/api'
 import { START, drillReducer, type DrillState } from '../lib/drill'
 import { readLevel, saveLevel, type Level } from '../lib/level'
 import { nextMood, type Mood } from '../lib/moods'
+import type { Source } from '../lib/ride'
 import { LevelSwitch } from './LevelSwitch'
 import { MicButton } from './MicButton'
+import { OwnVoice, replyAudio } from './OwnVoice'
 import { DAY_USED_UP } from '../lib/errors'
 import { Passenger } from './Passenger'
 import { ReportButton } from './ReportButton'
@@ -92,9 +94,13 @@ interface ReplyCardProps {
   player: Player
   // Without it, the card has no "This was wrong" button.
   judged?: JudgedTurn
+  // The driver's own recording, and the clip of the phrase to say.
+  recording?: Blob | null
+  model?: string | null
 }
 
-export function ReplyCard({ step, reply, player, judged }: ReplyCardProps) {
+export function ReplyCard(props: ReplyCardProps) {
+  const { step, reply, player, judged, recording, model = null } = props
   const correction = useAudio(reply.feedbackAudio, player)
 
   // Each reply gets a new card, so this plays the correction once when it arrives.
@@ -119,6 +125,7 @@ export function ReplyCard({ step, reply, player, judged }: ReplyCardProps) {
           ऐसे बोलें: <strong lang="mr">{reply.sayThis}</strong>
         </p>
       )}
+      {recording && <OwnVoice recording={recording} model={model} player={player} />}
       {judged && <ReportButton {...judged} verdict={reply.verdict} />}
     </div>
   )
@@ -127,18 +134,22 @@ export function ReplyCard({ step, reply, player, judged }: ReplyCardProps) {
 interface DrillProps {
   lesson: Lesson
   nextLesson?: NextLesson
+  // Where each line comes from, when the lesson is put together from others.
+  sources?: Source[]
 }
 
-export function Drill({ lesson, nextLesson }: DrillProps) {
+export function Drill({ lesson, nextLesson, sources }: DrillProps) {
   const [state, dispatch] = useReducer(drillReducer, START)
   const { step, attempt, reply, error } = state
   const turn = lesson.turns[state.turn]
   const answered = step === 'passed' || step === 'missed'
+  const source = sources?.[state.turn] ?? { lessonId: lesson.id, turnId: turn?.id }
   const [player] = useState(createPlayer)
   const traffic = useTraffic(player)
   const passenger = useAudio(turn.audio, traffic.player)
   const [level, setLevel] = useState<Level>('beginner')
   const [mood, setMood] = useState<Mood | null>(null)
+  const [recording, setRecording] = useState<Blob | null>(null)
 
   // The page is built for a beginner, so the saved level is read after it loads.
   useEffect(() => setLevel(readLevel()), [])
@@ -165,8 +176,9 @@ export function Drill({ lesson, nextLesson }: DrillProps) {
 
   async function send(audio: Blob) {
     dispatch({ type: 'sent' })
+    setRecording(audio)
     try {
-      const result = await sendTurn({ audio, lessonId: lesson.id, turnId: turn.id, attempt })
+      const result = await sendTurn({ audio, ...source, attempt })
       dispatch({ type: 'replied', reply: result })
     } catch (cause) {
       dispatch({ type: 'failed', code: cause instanceof TurnError ? cause.code : 'unknown' })
@@ -179,6 +191,7 @@ export function Drill({ lesson, nextLesson }: DrillProps) {
         lesson={lesson}
         results={state.results}
         nextLesson={nextLesson}
+        sources={sources}
         onRestart={restart}
       />
     )
@@ -212,7 +225,9 @@ export function Drill({ lesson, nextLesson }: DrillProps) {
             step={step}
             reply={reply}
             player={player}
-            judged={{ lessonId: lesson.id, turnId: turn.id, attempt: state.judgedAttempt }}
+            judged={{ ...source, attempt: state.judgedAttempt }}
+            recording={recording}
+            model={reply.sayThis === turn.examples[0] ? replyAudio(turn.audio) : null}
           />
         )}
       </div>

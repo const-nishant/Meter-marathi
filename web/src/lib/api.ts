@@ -1,4 +1,4 @@
-import type { ApiError, ReadResponse, SayResponse, TurnResponse } from '../../../shared/types'
+import type { ApiError, GroupResponse, ReadResponse, SayResponse, TurnResponse } from '../../../shared/types'
 import { getDeviceId } from './device'
 
 // Long enough for a slow upload, short enough that the driver is never stuck waiting.
@@ -72,6 +72,13 @@ export function sendRead(photo: Blob): Promise<ReadResponse> {
   const body = new FormData()
   body.append('photo', photo, photo.type === 'image/png' ? 'board.png' : 'board.jpg')
   return post('/api/read', { body })
+}
+
+export function sendGroup(code: string, said: number): Promise<GroupResponse> {
+  return post('/api/group', {
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ code, deviceId: getDeviceId(), said }),
+  })
 }
 
 export async function sendReport(report: Report): Promise<void> {

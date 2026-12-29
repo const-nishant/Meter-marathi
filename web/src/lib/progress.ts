@@ -33,6 +33,10 @@ export function saveProgress(lesson: Lesson, results: LineResult[]) {
   )
 }
 
+export function saveLine(lessonId: string, turnId: string, outcome: LineResult['outcome']) {
+  saveLines(lessonId, { ...readProgress()[lessonId], [turnId]: outcome })
+}
+
 // A phrase said right in practice counts as right, so it leaves the practice list.
 export function savePractised(lessonId: string, turnId: string) {
   saveLines(lessonId, { ...readProgress()[lessonId], [turnId]: 'first' })

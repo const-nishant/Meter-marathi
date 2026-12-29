@@ -30,6 +30,11 @@ export interface ReadResponse {
   audio: string | null
 }
 
+export interface GroupResponse {
+  drivers: number
+  said: number
+}
+
 export interface SayResponse {
   heard: string
   marathi: string

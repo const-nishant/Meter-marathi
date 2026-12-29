@@ -1,7 +1,8 @@
 import { Hono, type Context, type MiddlewareHandler } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
-import type { ApiError, ReadResponse, SayResponse, TurnResponse } from '../shared/types'
+import type { ApiError, GroupResponse, ReadResponse, SayResponse, TurnResponse } from '../shared/types'
 import { logAttempt } from './attempts'
+import { CODE, groupTotals, parseGroup, saveGroup } from './group'
 import { NOT_JUDGED_HI, judge } from './judge'
 import { findTurn } from './lessons'
 import { toHindi } from './meaning'
@@ -27,6 +28,10 @@ const TOO_LARGE_PHOTO: ApiError = { error: { code: 'too_large', message: 'Photo 
 const MAX_SIGN_CHARS = 500
 
 const TOO_LARGE_REPORT: ApiError = { error: { code: 'too_large', message: 'Report is too large' } }
+
+const BAD_GROUP: ApiError = {
+  error: { code: 'bad_request', message: 'Send a group code, a device id and a count' },
+}
 
 // Not "rate_limited": waiting a minute does not help here.
 const DAY_USED_UP: ApiError = {
@@ -77,9 +82,25 @@ const rateLimit = (name = ''): MiddlewareHandler<Env> => async (c, next) => {
 app.use('/api/turn', rateLimit())
 app.use('/api/say', rateLimit('say:'))
 app.use('/api/read', rateLimit('read:'))
+app.use('/api/group', rateLimit('group:'))
+app.use('/api/group', bodyLimit({ maxSize: 1024, onError: (c) => c.json(BAD_GROUP, 400) }))
 app.use('/api/report', rateLimit('report:'))
 app.use('/api/results', rateLimit('results:'))
 app.use('/api/report', bodyLimit({ maxSize: 1024, onError: (c) => c.json(TOO_LARGE_REPORT, 413) }))
+app.get('/api/group', async (c) => {
+  const code = c.req.query('code') ?? ''
+  if (!CODE.test(code)) return c.json(BAD_GROUP, 400)
+  return c.json<GroupResponse>(await groupTotals(c.env.DB, code))
+})
+
+app.post('/api/group', async (c) => {
+  const group = parseGroup(await c.req.text())
+  if (!group) return c.json(BAD_GROUP, 400)
+  // No Sarvam call here; the cap stops the table from being filled by a script.
+  if (!(await withinDay(c, 'group', 2000, 50))) return c.json(DAY_USED_UP, 429)
+  return c.json<GroupResponse>(await saveGroup(c.env.DB, group))
+})
+
 app.use('/api/turn', bodyLimit({ maxSize: MAX_BODY_BYTES, onError: (c) => c.json(TOO_LARGE, 413) }))
 
 app.use('/api/say', bodyLimit({ maxSize: MAX_BODY_BYTES, onError: (c) => c.json(TOO_LARGE, 413) }))

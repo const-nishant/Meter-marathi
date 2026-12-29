@@ -1,0 +1,64 @@
+import { useState } from 'react'
+import type { GroupResponse, Lesson } from '../../../shared/types'
+import { TurnError, sendGroup } from '../lib/api'
+import { cardStats } from '../lib/card'
+import { DAY_USED_UP } from '../lib/errors'
+import { readProgress } from '../lib/progress'
+import './Extras.css'
+
+const KEY = 'group'
+
+export const groupText = ({ drivers, said }: GroupResponse) =>
+  `इस ग्रुप में ${drivers} चालक, कुल ${said} वाक्य सही बोले।`
+
+function savedCode() {
+  try {
+    return localStorage.getItem(KEY) ?? ''
+  } catch {
+    return ''
+  }
+}
+
+export function Group({ lessons }: { lessons: Lesson[] }) {
+  const [code, setCode] = useState(savedCode)
+  const [result, setResult] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  async function join() {
+    setBusy(true)
+    setResult('')
+    try {
+      const { said } = cardStats(readProgress(), lessons, 0)
+      setResult(groupText(await sendGroup(code, said)))
+      try {
+        localStorage.setItem(KEY, code)
+      } catch {}
+    } catch (cause) {
+      const limit = cause instanceof TurnError && cause.code === 'daily_limit'
+      setResult(limit ? DAY_USED_UP : 'नहीं हो पाया। थोड़ी देर में फिर से कोशिश करें।')
+    }
+    setBusy(false)
+  }
+
+  return (
+    <>
+      <label>
+        ग्रुप कोड (4 से 8 अंक या अंग्रेज़ी अक्षर)
+        <input
+          className="code"
+          value={code}
+          maxLength={8}
+          autoCapitalize="characters"
+          autoComplete="off"
+          onChange={(event) =>
+            setCode(event.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))
+          }
+        />
+      </label>
+      <button type="button" className="big main" disabled={busy || code.length < 4} onClick={join}>
+        मेरी गिनती जोड़ें
+      </button>
+      <p role="status">{result}</p>
+    </>
+  )
+}

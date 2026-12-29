@@ -30,6 +30,9 @@ import { lessons } from '../lib/lessons'
     </nav>
     <main class="wrap">
       <p>सवारी की बात सुनें, फिर पीले डिब्बे में से कोई एक जवाब बोलें।</p>
+      <label class="only">
+        <input type="checkbox" id="only-favourites" /> सिर्फ़ पसंदीदा (★) दिखाएँ
+      </label>
       {
         lessons.map(({ lesson, label }) => (
           <section id={lesson.id}>
@@ -38,6 +41,16 @@ import { lessons } from '../lib/lessons'
               <article>
                 <div class="line">
                   <h3 id={`${lesson.id}-${turn.id}`} lang="mr">{turn.line}</h3>
+                  <button
+                    type="button"
+                    class="star"
+                    data-favourite={`${lesson.id}/${turn.id}`}
+                    aria-label="पसंदीदा"
+                    aria-describedby={`${lesson.id}-${turn.id}`}
+                    aria-pressed="false"
+                  >
+                    ☆
+                  </button>
                   <button
                     type="button"
                     data-audio={turn.audio}
@@ -64,7 +77,30 @@ import { lessons } from '../lib/lessons'
 <script>
   import { playClips } from '../lib/clips'
 
+  import { readFavourites, toggleFavourite } from '../lib/favourites'
+
   playClips(document.querySelectorAll<HTMLButtonElement>('[data-audio]'))
+
+  const stars = document.querySelectorAll<HTMLButtonElement>('[data-favourite]')
+  const only = document.querySelector<HTMLInputElement>('#only-favourites')!
+
+  function show(favourites: string[]) {
+    for (const star of stars) {
+      const on = favourites.includes(star.dataset.favourite!)
+      star.setAttribute('aria-pressed', String(on))
+      star.textContent = on ? '★' : '☆'
+      star.closest('article')!.hidden = only.checked && !on
+    }
+    for (const section of document.querySelectorAll('section')) {
+      section.hidden = !section.querySelector('article:not([hidden])')
+    }
+  }
+
+  for (const star of stars) {
+    star.addEventListener('click', () => show(toggleFavourite(star.dataset.favourite!)))
+  }
+  only.addEventListener('change', () => show(readFavourites()))
+  show(readFavourites())
 </script>
 
 <style>
@@ -199,6 +235,27 @@ import { lessons } from '../lib/lessons'
     font: inherit;
     font-weight: 700;
     cursor: pointer;
+  }
+
+  .line h3 {
+    flex: 1;
+  }
+
+  article[hidden],
+  section[hidden] {
+    display: none;
+  }
+
+  .only {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 3rem;
+  }
+
+  .only input {
+    width: 1.5rem;
+    height: 1.5rem;
   }
 
   .replies {
